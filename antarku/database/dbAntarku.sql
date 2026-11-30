@@ -154,6 +154,8 @@ CREATE TABLE pesanan (
     diterima_pada     DATETIME      NULL,
     dijemput_pada     DATETIME      NULL,
     selesai_pada      DATETIME      NULL,
+    dicari_sejak      DATETIME      NULL,
+    driver_batal      TINYINT UNSIGNED NOT NULL DEFAULT 0,
     CONSTRAINT pk_pesanan PRIMARY KEY (id_pesanan),
     CONSTRAINT fk_pesanan_penumpang FOREIGN KEY (id_penumpang)
         REFERENCES penumpang (id_penumpang),
@@ -254,6 +256,14 @@ CREATE TABLE transaksi_saldo (
         REFERENCES pesanan (id_pesanan),
     CONSTRAINT ck_saldo_jumlah CHECK (jumlah > 0),
     INDEX idx_saldo_driver (id_driver, dibuat_pada)
+) ENGINE=InnoDB;
+
+CREATE TABLE percobaan_login (
+    id_percobaan  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    kunci         CHAR(64)        NOT NULL,
+    dibuat_pada   DATETIME        NOT NULL,
+    CONSTRAINT pk_percobaan_login PRIMARY KEY (id_percobaan),
+    INDEX idx_percobaan_kunci_waktu (kunci, dibuat_pada)
 ) ENGINE=InnoDB;
 
 -- =====================================================================

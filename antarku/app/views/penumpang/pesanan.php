@@ -3,6 +3,11 @@ $rute = ['jemput' => $p['jemput_nama'], 'tujuan' => $p['tujuan_nama'], 'infoT' =
 
 <?php if (in_array($st, ['mencari_driver', 'negosiasi'], true)): ?>
 
+    <?php if ((int)($p['driver_batal'] ?? 0) > 0): ?>
+        <div class="card-soft"><small class="muted">DRIVER MEMBATALKAN</small>
+            <strong>Driver sebelumnya membatalkan. Kami sedang mencarikan driver lain untukmu.</strong></div>
+    <?php endif ?>
+
     <?php if (!$tawaran): ?>
         <div class="searching">
             <div class="spinner"></div>

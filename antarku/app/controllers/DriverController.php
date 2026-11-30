@@ -125,6 +125,18 @@ class DriverController extends Controller {
         $this->back($ok ? 'driver/pesanan/' . $t['id_pesanan'] : 'driver/pesanan', $ok ? 'Harga disepakati. Jemput penumpang sekarang.' : 'Pesanan sudah tidak tersedia.', $ok ? 'ok' : 'error');
     }
 
+    // Driver menolak penawaran balik penumpang dan melewati pesanan itu.
+    public function tolak(int $id): void {
+        $this->guard('driver');
+        $pw = new Penawaran(); $t = $pw->find($id);
+        if (!$t || (int)$t['id_driver'] !== $this->did() || $t['pengaju'] !== 'penumpang' || $t['status'] !== 'menunggu') {
+            $this->back('driver/pesanan', 'Penawaran tidak berlaku lagi.');
+        }
+        $pw->setStatus($id, 'kedaluwarsa');
+        $_SESSION['abaikan'][] = (int)$t['id_pesanan'];
+        $this->back('driver/pesanan', 'Penawaran balik ditolak. Pesanan dilewati.', 'ok');
+    }
+
     public function abaikan(int $id): void {
         $this->guard('driver');
         $_SESSION['abaikan'][] = $id;
@@ -164,6 +176,15 @@ class DriverController extends Controller {
         $this->guard('driver');
         $ok = (new Pesanan())->selesaikan($id, $this->did());
         $this->back('driver/pesanan/' . $id, $ok ? 'Perjalanan selesai. Pendapatan sudah dicatat.' : 'Status pesanan tidak dapat diubah.', $ok ? 'ok' : 'error');
+    }
+
+    public function batal(int $id): void {
+        $this->guard('driver');
+        if ((new Pesanan())->batalOlehDriver($id, $this->did())) {
+            $_SESSION['abaikan'][] = $id;
+            $this->back('driver/pesanan', 'Penjemputan dibatalkan. Pesanan dikembalikan ke pencarian driver.', 'ok');
+        }
+        $this->back('driver/pesanan/' . $id, 'Pesanan tidak dapat dibatalkan pada tahap ini.');
     }
 
     public function ulasan(int $id): void {
