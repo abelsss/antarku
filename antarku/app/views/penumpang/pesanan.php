@@ -71,6 +71,40 @@ $rute = ['jemput' => $p['jemput_nama'], 'tujuan' => $p['tujuan_nama'], 'infoT' =
         <strong class="plat"><?= e($p['plat_nomor'] ?? '') ?></strong>
     </div>
     <?php partial('rute', $rute) ?>
+    <script>
+    window.addEventListener('load', function () {
+    var urlPosisi = <?= json_encode(url('api/pesanan/' . (int)$p['id_pesanan'] . '/posisi-driver')) ?>;
+
+    // Zoom peta supaya jemput, tujuan, dan driver sama-sama terlihat
+    function tampilkanSemua(ll) {
+        var titik = [ll];
+        if (AK.cfg.jemput) { titik.push([AK.cfg.jemput.lat, AK.cfg.jemput.lng]); }
+        if (AK.cfg.tujuan) { titik.push([AK.cfg.tujuan.lat, AK.cfg.tujuan.lng]); }
+        AK.map.fitBounds(titik, { padding: [40, 40] });
+    }
+
+    async function perbarui() {
+        if (!window.AK) { return; }
+        try {
+            var res = await fetch(urlPosisi, { headers: { 'Accept': 'application/json' } });
+            if (!res.ok) { return; }
+            var d = await res.json();
+            if (d.lat === null || d.lng === null) { return; }
+            var ll = [d.lat, d.lng];
+            if (AK.driverPin) {
+                AK.driverPin.setLatLng(ll);
+            } else {
+                AK.driverPin = AK.pin(ll, 'pin-driver');
+                // tunggu sebentar agar zoom rute (OSRM) selesai dulu
+                setTimeout(function () { tampilkanSemua(ll); }, 1500);
+            }
+        } catch (e) { /* abaikan, coba lagi di putaran berikutnya */ }
+    }
+
+    perbarui();
+    setInterval(perbarui, 10000);
+    });
+    </script>
     <?php partial('aksi_hubungi', ['idPesanan' => $p['id_pesanan'], 'telp' => $p['telp_driver']]) ?>
     <?php if ($st === 'menuju_jemput'): ?>
         <form method="post" action="<?= url('penumpang/pesanan/' . $p['id_pesanan'] . '/batal') ?>"

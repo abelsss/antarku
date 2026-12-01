@@ -25,4 +25,7 @@ class Driver extends Model {
     public function setPosisi(int $id, float $lat, float $lng): void {
         $this->run("UPDATE driver SET lat_terakhir = ?, lng_terakhir = ? WHERE id_driver = ?", [$lat, $lng, $id]);
     }
+        public function posisiTerakhir(int $id): ?array {
+        return $this->one("SELECT lat_terakhir, lng_terakhir FROM driver WHERE id_driver = ?", [$id]);
+    }
 }

@@ -21,4 +21,24 @@ class ApiController extends Controller {
         }
         $this->json(['sig' => (new Pesanan())->sigPenumpang((int)$_SESSION['penumpang_id'])]);
     }
+        public function posisiDriver(int $id): void {
+        if (($_SESSION['role'] ?? '') !== 'penumpang') { $this->json(['error' => 'unauthorized'], 401); }
+
+        $p = (new Pesanan())->detail($id);
+        if (!$p || (int)$p['id_penumpang'] !== (int)$_SESSION['penumpang_id']) {
+            $this->json(['error' => 'forbidden'], 403);
+        }
+
+        $aktif = in_array($p['status'], ['menuju_jemput', 'dalam_perjalanan'], true);
+        if (!$aktif || empty($p['id_driver'])) {
+            $this->json(['lat' => null, 'lng' => null, 'status' => $p['status']]);
+        }
+
+        $pos = (new Driver())->posisiTerakhir((int)$p['id_driver']);
+        $this->json([
+            'lat'    => isset($pos['lat_terakhir']) ? (float)$pos['lat_terakhir'] : null,
+            'lng'    => isset($pos['lng_terakhir']) ? (float)$pos['lng_terakhir'] : null,
+            'status' => $p['status'],
+        ]);
+    }
 }

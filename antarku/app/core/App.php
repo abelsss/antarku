@@ -54,6 +54,7 @@ class App {
         ['POST', 'driver/profil',          'ProfilController@simpanDriver'],
         ['POST', 'driver/profil/sandi',    'ProfilController@sandiDriver'],
         // API polling
+        ['GET',  'api/pesanan/{id}/posisi-driver',    'ApiController@posisiDriver'],
         ['GET',  'api/pesanan/{id}/sig',              'ApiController@pesananSig'],
         ['GET',  'api/driver/sig',                    'ApiController@driverSig'],
         ['GET',  'api/riwayat/sig',                   'ApiController@riwayatSig'],

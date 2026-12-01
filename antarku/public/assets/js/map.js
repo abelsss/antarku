@@ -37,7 +37,9 @@
         return AK.hitungRute(a, b).then(function (r) {
             if (AK.line) { map.removeLayer(AK.line); }
             AK.line = L.polyline(r.coords, { color: '#087f5b', weight: 5, opacity: .9 }).addTo(map);
-            map.fitBounds(AK.line.getBounds(), { padding: [40, 40] });
+            var batas = AK.line.getBounds();
+            if (AK.driverPin) { batas.extend(AK.driverPin.getLatLng()); }
+            map.fitBounds(batas, { paddingTopLeft: [40, 40], paddingBottomRight: [40, 70] });
             var chip = document.getElementById('routeChip');
             if (chip) { chip.hidden = false; chip.textContent = r.menit + ' mnt · ' + r.km.toFixed(1).replace('.', ',') + ' km'; }
             return r;
@@ -48,7 +50,7 @@
     if (!cfg.interactive) {
         if (cfg.jemput) { AK.pin([cfg.jemput.lat, cfg.jemput.lng], 'pin-jemput'); }
         if (cfg.tujuan) { AK.pin([cfg.tujuan.lat, cfg.tujuan.lng], 'pin-tujuan'); }
-        if (cfg.driver) { AK.pin([cfg.driver.lat, cfg.driver.lng], 'pin-driver'); }
+        if (cfg.driver) { AK.driverPin = AK.pin([cfg.driver.lat, cfg.driver.lng], 'pin-driver'); }
         if (cfg.jemput && cfg.tujuan) { AK.gambarRute(cfg.jemput, cfg.tujuan); }
         if (cfg.locate && navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(function (p) {
