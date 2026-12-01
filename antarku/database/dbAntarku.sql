@@ -173,6 +173,69 @@ CREATE TABLE pesanan (
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
+-- notifikasi: pemberitahuan untuk pengguna terkait chat atau status pesanan.
+-- ---------------------------------------------------------------------
+CREATE TABLE notifikasi (
+    id_notifikasi INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_user       INT UNSIGNED NOT NULL,
+    jenis         VARCHAR(20) NOT NULL,
+    judul         VARCHAR(100) NOT NULL,
+    isi           VARCHAR(255) NOT NULL,
+    tautan        VARCHAR(150) NULL,
+    id_pesanan    INT UNSIGNED NULL,
+    dibaca_pada   DATETIME NULL,
+    dibuat_pada   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT pk_notifikasi PRIMARY KEY (id_notifikasi),
+    CONSTRAINT fk_notifikasi_user FOREIGN KEY (id_user)
+        REFERENCES users (id_user) ON DELETE CASCADE,
+    CONSTRAINT fk_notifikasi_pesanan FOREIGN KEY (id_pesanan)
+        REFERENCES pesanan (id_pesanan) ON DELETE CASCADE,
+
+    INDEX idx_notifikasi_user (id_user, dibaca_pada, id_notifikasi)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- pesan_chat: pesan antara penumpang dan driver dalam satu pesanan.
+-- ---------------------------------------------------------------------
+CREATE TABLE pesan_chat (
+    id_pesan      INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_pesanan    INT UNSIGNED NOT NULL,
+    id_pengirim   INT UNSIGNED NOT NULL,
+    isi           VARCHAR(500) NOT NULL,
+    dibaca_pada   DATETIME NULL,
+    dibuat_pada   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT pk_pesan_chat PRIMARY KEY (id_pesan),
+    CONSTRAINT fk_chat_pesanan FOREIGN KEY (id_pesanan)
+        REFERENCES pesanan (id_pesanan) ON DELETE CASCADE,
+    CONSTRAINT fk_chat_pengirim FOREIGN KEY (id_pengirim)
+        REFERENCES users (id_user) ON DELETE CASCADE,
+
+    INDEX idx_chat_pesanan (id_pesanan, id_pesan)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- reset_password: token sementara untuk proses lupa/reset password.
+-- ---------------------------------------------------------------------
+CREATE TABLE reset_password (
+    id_reset     INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_user      INT UNSIGNED NOT NULL,
+    peran        ENUM('penumpang','driver') NOT NULL,
+    token_hash   CHAR(64) NOT NULL,
+    kedaluwarsa  DATETIME NOT NULL,
+    terpakai     TINYINT(1) NOT NULL DEFAULT 0,
+    dibuat_pada  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT pk_reset_password PRIMARY KEY (id_reset),
+    CONSTRAINT uq_reset_token UNIQUE (token_hash),
+    CONSTRAINT fk_reset_user FOREIGN KEY (id_user)
+        REFERENCES users (id_user) ON DELETE CASCADE,
+
+    INDEX idx_reset_user (id_user, dibuat_pada)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
 -- penawaran: riwayat negosiasi tarif antara penumpang dan driver.
 -- pengaju = 'driver'    -> driver mengajukan/menawar balik harga
 -- pengaju = 'penumpang' -> penumpang mengajukan harga (termasuk tawaran awal
