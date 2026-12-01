@@ -48,83 +48,13 @@
     if (!cfg.interactive) {
         if (cfg.jemput) { AK.pin([cfg.jemput.lat, cfg.jemput.lng], 'pin-jemput'); }
         if (cfg.tujuan) { AK.pin([cfg.tujuan.lat, cfg.tujuan.lng], 'pin-tujuan'); }
-        if (cfg.driver && !cfg.track) { AK.pin([cfg.driver.lat, cfg.driver.lng], 'pin-driver'); }
-        if (cfg.jemput && cfg.tujuan && !cfg.track) { AK.gambarRute(cfg.jemput, cfg.tujuan); }
+        if (cfg.driver) { AK.pin([cfg.driver.lat, cfg.driver.lng], 'pin-driver'); }
+        if (cfg.jemput && cfg.tujuan) { AK.gambarRute(cfg.jemput, cfg.tujuan); }
         if (cfg.locate && navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(function (p) {
                 var ll = [p.coords.latitude, p.coords.longitude];
                 map.setView(ll, 15); AK.pin(ll, 'pin-me');
             }, function () {}, { timeout: 6000, maximumAge: 60000 });
-        }
-    }
-    // Pelacakan langsung (pesanan aktif): pin driver bergerak, rute ke titik berikutnya, ETA diperbarui
-    if (!cfg.interactive && cfg.track && cfg.jemput && cfg.tujuan) {
-        var T = cfg.track, isDriver = T.role === 'driver';
-        var pinDriver = null, pinMe = null, garis = null, sudahFit = false;
-        var rute = { dari: null, waktu: 0, jalan: false };
-        var target = T.status === 'menuju_jemput' ? cfg.jemput : cfg.tujuan;
-        var chip = document.getElementById('routeChip'), etaEl = document.getElementById('etaTeks');
-
-        // Tampilkan ETA dan jarak ke teks halaman
-        var tulisEta = function (r) {
-            var km = r.km.toFixed(1).replace('.', ','), teks;
-            if (T.status === 'menuju_jemput') { teks = isDriver ? r.menit + ' menit lagi · ' + km + ' km' : 'tiba dalam ' + r.menit + ' menit'; }
-            else { teks = 'Sisa sekitar ' + r.menit + ' menit · ' + km + ' km'; }
-            if (etaEl) { etaEl.textContent = teks; }
-            if (chip) { chip.hidden = false; chip.textContent = r.menit + ' mnt · ' + km + ' km'; }
-        };
-
-        // Hitung ulang rute paling cepat tiap 10 detik dan hanya bila posisi bergeser > 40 m
-        var perbaruiRute = function (ll) {
-            var now = Date.now(), dari = { lat: ll[0], lng: ll[1] };
-            if (rute.jalan || now - rute.waktu < 10000) { return; }
-            if (rute.dari && AK.haversine(rute.dari, dari) < 0.04) { return; }
-            rute.jalan = true; rute.dari = dari; rute.waktu = now;
-            AK.hitungRute(dari, target).then(function (r) {
-                if (garis) { garis.setLatLngs(r.coords); }
-                else { garis = L.polyline(r.coords, { color: '#087f5b', weight: 5, opacity: .9 }).addTo(map); }
-                tulisEta(r);
-            }).then(function () { rute.jalan = false; }, function () { rute.jalan = false; });
-        };
-
-        var setDriver = function (lat, lng) {
-            var ll = [lat, lng];
-            if (pinDriver) { pinDriver.setLatLng(ll); } else { pinDriver = AK.pin(ll, 'pin-driver'); }
-            if (!sudahFit) {
-                sudahFit = true;
-                map.fitBounds(L.latLngBounds([ll, [target.lat, target.lng]]), { padding: [50, 50], maxZoom: 16 });
-            }
-            perbaruiRute(ll);
-        };
-
-        AK.pin([cfg.jemput.lat, cfg.jemput.lng], 'pin-jemput');
-        AK.pin([cfg.tujuan.lat, cfg.tujuan.lng], 'pin-tujuan');
-
-        // GPS perangkat sendiri: titik biru (penumpang) atau posisi driver sendiri (driver)
-        if (navigator.geolocation) {
-            navigator.geolocation.watchPosition(function (p) {
-                var lat = p.coords.latitude, lng = p.coords.longitude;
-                if (isDriver) { setDriver(lat, lng); }
-                else if (pinMe) { pinMe.setLatLng([lat, lng]); }
-                else { pinMe = AK.pin([lat, lng], 'pin-me'); }
-            }, function () {}, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 });
-        }
-
-        if (cfg.driver) { setDriver(cfg.driver.lat, cfg.driver.lng); }
-
-        // Penumpang: ambil posisi driver dari server tiap 3 detik
-        if (!isDriver) {
-            var ambil = function () {
-                if (document.hidden) { return; }
-                fetch(T.url, { credentials: 'same-origin', cache: 'no-store' })
-                    .then(function (r) { return r.ok ? r.json() : null; })
-                    .then(function (j) {
-                        if (!j) { return; }
-                        if (j.status !== T.status) { location.reload(); return; }
-                        if (j.driver) { setDriver(j.driver.lat, j.driver.lng); }
-                    }).catch(function () {});
-            };
-            setInterval(ambil, 3000); ambil();
         }
     }
     setTimeout(function () { map.invalidateSize(); }, 200);

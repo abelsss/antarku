@@ -47,9 +47,39 @@
             navigator.geolocation.getCurrentPosition(function (p) {
                 var fd = new FormData(); fd.append('lat', p.coords.latitude); fd.append('lng', p.coords.longitude);
                 fetch(b.dataset.posisiUrl, { method: 'POST', body: fd, headers: { 'X-CSRF-Token': token }, credentials: 'same-origin' });
-            }, function () {}, { enableHighAccuracy: true, maximumAge: 4000, timeout: 8000 });
+            }, function () {}, { maximumAge: 15000, timeout: 8000 });
         };
-        var lacak = window.AK && AK.cfg && AK.cfg.track;
-        kirimPosisi(); setInterval(kirimPosisi, lacak ? 5000 : 20000);
+        kirimPosisi(); setInterval(kirimPosisi, 20000);
+    }
+
+    // Lonceng notifikasi: perbarui lencana tiap 8 detik dan tampilkan toast untuk notifikasi baru
+    var nurl = document.body.dataset.notifUrl, badge = document.getElementById('notifBadge');
+    if (nurl && badge) {
+        var terakhir = null, awal = true;
+        var toast = function (t) {
+            var el = document.createElement('a');
+            el.className = 'toast'; el.href = t.tautan;
+            var a = document.createElement('strong'); a.textContent = t.judul;
+            var b = document.createElement('small'); b.textContent = t.isi;
+            el.appendChild(a); el.appendChild(b); document.body.appendChild(el);
+            setTimeout(function () { if (el.parentNode) { el.parentNode.removeChild(el); } }, 5000);
+        };
+        var cekNotif = function () {
+            if (document.hidden) { return; }
+            fetch(nurl, { credentials: 'same-origin', cache: 'no-store' })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (j) {
+                    if (!j) { return; }
+                    badge.textContent = j.jumlah > 99 ? '99+' : j.jumlah; badge.hidden = !j.jumlah;
+                    var t = j.terbaru;
+                    if (t && t.key !== terakhir) {
+                        // lewati toast pada pengecekan pertama dan bila pengguna sudah berada di halaman tujuan
+                        var sama = new URL(t.tautan, location.href).pathname === location.pathname;
+                        if (!awal && !sama) { toast(t); }
+                    }
+                    terakhir = t ? t.key : null; awal = false;
+                }).catch(function () {});
+        };
+        cekNotif(); setInterval(cekNotif, 8000);
     }
 })();
