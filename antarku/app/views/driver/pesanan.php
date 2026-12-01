@@ -43,7 +43,7 @@ $infoPnp = e($penumpang['nama']) . ' · ' . e(bintang($penumpang['rating'])) . (
     <?php partial('rute', $rute) ?>
     <small class="muted">Harga disepakati</small>
     <div class="price-lg"><?= rupiah($p['harga_disepakati']) ?></div>
-    <a class="btn btn-soft btn-block" href="tel:<?= e($p['telp_penumpang']) ?>">Hubungi penumpang</a>
+    <?php partial('aksi_hubungi', ['idPesanan' => $p['id_pesanan'], 'telp' => $p['telp_penumpang']]) ?>
     <form method="post" action="<?= url('driver/pesanan/' . $p['id_pesanan'] . '/tiba') ?>"><?= csrf_field() ?>
         <button class="btn btn-primary btn-block">Saya sudah tiba</button></form>
 
@@ -54,6 +54,7 @@ $infoPnp = e($penumpang['nama']) . ' · ' . e(bintang($penumpang['rating'])) . (
     <?php partial('rute', $rute) ?>
     <small class="muted">Pembayaran <?= $p['metode_pembayaran'] === 'tunai' ? 'tunai' : 'non-tunai' ?> · Harga disepakati</small>
     <div class="price-lg"><?= rupiah($p['harga_disepakati']) ?></div>
+    <?php partial('aksi_hubungi', ['idPesanan' => $p['id_pesanan'], 'telp' => $p['telp_penumpang']]) ?>
     <form method="post" action="<?= url('driver/pesanan/' . $p['id_pesanan'] . '/selesai') ?>"
           onsubmit="return confirm('Selesaikan perjalanan ini?')"><?= csrf_field() ?>
         <button class="btn btn-primary btn-block">Selesaikan perjalanan</button></form>

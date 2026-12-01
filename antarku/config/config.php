@@ -16,5 +16,7 @@ return [
         'peta_zoom'  => 13,
         'tawaran_min' => 5000,               // batas tawaran terendah (Rp)
         'pesanan_kedaluwarsa_menit' => 15,   // pesanan tanpa driver dibatalkan otomatis
+        'reset_berlaku_menit' => 30,         // masa berlaku tautan reset password
+        'reset_tampilkan_tautan' => true,    // true = tautan reset tampil di layar (pengembangan). WAJIB false di produksi
     ],
 ];

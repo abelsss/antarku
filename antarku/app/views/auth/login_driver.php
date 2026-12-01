@@ -6,7 +6,7 @@
         <input class="input" id="kode" name="kode_driver" value="<?= old('kode_driver') ?>" placeholder="Contoh: DR-SBY-0001" autocomplete="username" required></div>
     <div class="field"><label for="password">Password</label>
         <input class="input" type="password" id="password" name="password" autocomplete="current-password" required></div>
-    <a class="link right" href="#" onclick="alert('Untuk mengatur ulang password, hubungi admin ANTARKU.');return false;">Lupa password?</a>
+    <a class="link right" href="<?= url('lupa-password') ?>?peran=driver">Lupa password?</a>
     <button class="btn btn-primary btn-block">Masuk</button>
 </form>
 <p class="center muted">Belum punya akun? <a class="link" href="mailto:admin@antarku.test">Hubungi admin</a></p>

@@ -10,6 +10,10 @@ class App {
         ['GET',  'daftar',           'AuthController@daftar'],
         ['POST', 'daftar',           'AuthController@prosesDaftar'],
         ['POST', 'keluar',           'AuthController@keluar'],
+        ['GET',  'lupa-password',    'PasswordController@lupa'],
+        ['POST', 'lupa-password',    'PasswordController@kirim'],
+        ['GET',  'reset-password',   'PasswordController@formReset'],
+        ['POST', 'reset-password',   'PasswordController@prosesReset'],
         // Penumpang
         ['GET',  'penumpang',                         'PenumpangController@beranda'],
         ['GET',  'penumpang/pesan',                   'PenumpangController@pesan'],
@@ -43,6 +47,14 @@ class App {
         // API polling
         ['GET',  'api/pesanan/{id}/sig',              'ApiController@pesananSig'],
         ['GET',  'api/driver/sig',                    'ApiController@driverSig'],
+        ['GET',  'api/riwayat/sig',                   'ApiController@riwayatSig'],
+        // Obrolan & notifikasi
+        ['GET',  'penumpang/pesanan/{id}/chat',       'ChatController@halaman'],
+        ['GET',  'driver/pesanan/{id}/chat',          'ChatController@halaman'],
+        ['GET',  'api/pesanan/{id}/chat',             'ChatController@ambil'],
+        ['POST', 'api/pesanan/{id}/chat',             'ChatController@kirim'],
+        ['GET',  'notifikasi',                        'NotifikasiController@daftar'],
+        ['GET',  'api/notifikasi',                    'NotifikasiController@ringkas'],
     ];
 
     public function run(): void {

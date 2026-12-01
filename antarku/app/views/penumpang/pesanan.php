@@ -66,7 +66,7 @@ $rute = ['jemput' => $p['jemput_nama'], 'tujuan' => $p['tujuan_nama'], 'infoT' =
         <strong class="plat"><?= e($p['plat_nomor'] ?? '') ?></strong>
     </div>
     <?php partial('rute', $rute) ?>
-    <a class="btn btn-soft btn-block" href="tel:<?= e($p['telp_driver']) ?>">Hubungi driver</a>
+    <?php partial('aksi_hubungi', ['idPesanan' => $p['id_pesanan'], 'telp' => $p['telp_driver']]) ?>
     <?php if ($st === 'menuju_jemput'): ?>
         <form method="post" action="<?= url('penumpang/pesanan/' . $p['id_pesanan'] . '/batal') ?>"
             onsubmit="return confirm('Batalkan perjalanan ini?')"><?= csrf_field() ?>

@@ -110,6 +110,8 @@ class DriverController extends Controller {
         $idTawar = (new Penawaran())->kirim($id, $this->did(), 'penumpang', (int)$p['tawaran_awal']);
         $ok = $pm->finalisasi($id, $this->did(), (int)$drv['id_kendaraan'], (int)$p['tawaran_awal'], $idTawar);
         if (!$ok) { $this->back('driver/pesanan', 'Pesanan sudah diambil driver lain.'); }
+        (new Notifikasi())->kirim((int)$p['user_penumpang'], 'status', 'Driver menerima pesananmu', $_SESSION['nama'] . ' menjemputmu dengan harga ' . rupiah($p['tawaran_awal']) . '.',
+            'penumpang/pesanan/' . $id, $id);
         $this->back('driver/pesanan/' . $id, 'Pesanan diterima. Jemput penumpang sekarang.', 'ok');
     }
 
@@ -122,6 +124,11 @@ class DriverController extends Controller {
         }
         if ($pm->aktifDriver($this->did())) { $this->back('driver', 'Selesaikan perjalananmu saat ini terlebih dahulu.'); }
         $ok = $pm->finalisasi((int)$t['id_pesanan'], $this->did(), $drv['id_kendaraan'] ? (int)$drv['id_kendaraan'] : null, (int)$t['nominal'], $id);
+        if ($ok) {
+            $pp = $pm->detail((int)$t['id_pesanan']);
+            (new Notifikasi())->kirim((int)$pp['user_penumpang'], 'status', 'Harga disepakati', $_SESSION['nama'] . ' menyetujui ' . rupiah($t['nominal']) . ' dan menuju lokasi jemput.',
+                'penumpang/pesanan/' . $t['id_pesanan'], (int)$t['id_pesanan']);
+        }
         $this->back($ok ? 'driver/pesanan/' . $t['id_pesanan'] : 'driver/pesanan', $ok ? 'Harga disepakati. Jemput penumpang sekarang.' : 'Pesanan sudah tidak tersedia.', $ok ? 'ok' : 'error');
     }
 
@@ -151,18 +158,26 @@ class DriverController extends Controller {
         $min = (int)cfg('app.tawaran_min', 5000);
         if ($nominal < $min || $nominal > 10000000) { $this->back('driver/pesanan/' . $id . '/tawar', 'Penawaran minimal ' . rupiah($min) . '.'); }
         (new Penawaran())->kirim($id, $this->did(), 'driver', $nominal);
+        (new Notifikasi())->kirim((int)$p['user_penumpang'], 'penawaran', 'Penawaran baru dari driver', $_SESSION['nama'] . ' menawar ' . rupiah($nominal) . '.',
+            'penumpang/pesanan/' . $id, $id);
         $this->back('driver/pesanan/' . $id, 'Penawaran ' . rupiah($nominal) . ' terkirim ke penumpang.', 'ok');
     }
 
     public function tiba(int $id): void {
         $this->guard('driver');
         $ok = (new Pesanan())->mulaiPerjalanan($id, $this->did());
+        if ($ok && ($pp = (new Pesanan())->detail($id))) {
+            (new Notifikasi())->kirim((int)$pp['user_penumpang'], 'status', 'Driver sudah tiba', 'Perjalanan ke ' . $pp['tujuan_nama'] . ' dimulai.', 'penumpang/pesanan/' . $id, $id);
+        }
         $this->back('driver/pesanan/' . $id, $ok ? 'Perjalanan dimulai.' : 'Status pesanan tidak dapat diubah.', $ok ? 'ok' : 'error');
     }
 
     public function selesai(int $id): void {
         $this->guard('driver');
         $ok = (new Pesanan())->selesaikan($id, $this->did());
+        if ($ok && ($pp = (new Pesanan())->detail($id))) {
+            (new Notifikasi())->kirim((int)$pp['user_penumpang'], 'status', 'Perjalanan selesai', 'Terima kasih sudah naik ANTARKU. Beri penilaian untuk driver.', 'penumpang/pesanan/' . $id, $id);
+        }
         $this->back('driver/pesanan/' . $id, $ok ? 'Perjalanan selesai. Pendapatan sudah dicatat.' : 'Status pesanan tidak dapat diubah.', $ok ? 'ok' : 'error');
     }
 

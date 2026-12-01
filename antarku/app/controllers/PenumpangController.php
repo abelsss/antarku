@@ -111,8 +111,11 @@ class PenumpangController extends Controller {
 
     public function batal(int $id): void {
         $this->guard('penumpang');
-        $this->milik($id);
+        $p = $this->milik($id);
         $ok = (new Pesanan())->batal($id, 'penumpang', 'Dibatalkan penumpang', ['mencari_driver', 'negosiasi', 'menuju_jemput']);
+        if ($ok && $p['user_driver']) {
+            (new Notifikasi())->kirim((int)$p['user_driver'], 'status', 'Pesanan dibatalkan', 'Penumpang membatalkan perjalanan ke ' . $p['tujuan_nama'] . '.', 'driver/pesanan/' . $id, $id);
+        }
         $this->back('penumpang/pesanan/' . $id, $ok ? 'Pesanan dibatalkan.' : 'Pesanan tidak dapat dibatalkan lagi.', $ok ? 'ok' : 'error');
     }
 
@@ -128,6 +131,10 @@ class PenumpangController extends Controller {
             $this->back('penumpang/pesanan/' . $p['id_pesanan'], 'Driver sedang menjalani perjalanan lain.');
         }
         $ok = (new Pesanan())->finalisasi((int)$p['id_pesanan'], (int)$t['id_driver'], $drv['id_kendaraan'] ? (int)$drv['id_kendaraan'] : null, (int)$t['nominal'], $id);
+        if ($ok) {
+            (new Notifikasi())->kirim((int)$drv['id_user'], 'penawaran', 'Penawaran disetujui', 'Penumpang menyetujui harga ' . rupiah($t['nominal']) . '. Jemput sekarang.',
+                'driver/pesanan/' . $p['id_pesanan'], (int)$p['id_pesanan']);
+        }
         $this->back('penumpang/pesanan/' . $p['id_pesanan'], $ok ? 'Harga disepakati. Driver menuju lokasi jemput.' : 'Pesanan sudah tidak tersedia.', $ok ? 'ok' : 'error');
     }
 
@@ -162,6 +169,9 @@ class PenumpangController extends Controller {
         $min = (int)cfg('app.tawaran_min', 5000);
         if ($nominal < $min || $nominal > 10000000) { $this->back('penumpang/penawaran/' . $id . '/baru', 'Tawaran minimal ' . rupiah($min) . '.'); }
         $pw->kirim((int)$p['id_pesanan'], (int)$t['id_driver'], 'penumpang', $nominal);
+        $drvU = (new Driver())->profil((int)$t['id_driver']);
+        (new Notifikasi())->kirim((int)$drvU['id_user'], 'penawaran', 'Tawaran balik dari penumpang', $_SESSION['nama'] . ' menawar ' . rupiah($nominal) . '.',
+            'driver/pesanan/' . $p['id_pesanan'], (int)$p['id_pesanan']);
         $this->back('penumpang/pesanan/' . $p['id_pesanan'], 'Penawaran ' . rupiah($nominal) . ' terkirim ke driver.', 'ok');
     }
 

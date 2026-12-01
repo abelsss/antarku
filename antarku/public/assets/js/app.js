@@ -47,8 +47,9 @@
             navigator.geolocation.getCurrentPosition(function (p) {
                 var fd = new FormData(); fd.append('lat', p.coords.latitude); fd.append('lng', p.coords.longitude);
                 fetch(b.dataset.posisiUrl, { method: 'POST', body: fd, headers: { 'X-CSRF-Token': token }, credentials: 'same-origin' });
-            }, function () {}, { maximumAge: 15000, timeout: 8000 });
+            }, function () {}, { enableHighAccuracy: true, maximumAge: 4000, timeout: 8000 });
         };
-        kirimPosisi(); setInterval(kirimPosisi, 20000);
+        var lacak = window.AK && AK.cfg && AK.cfg.track;
+        kirimPosisi(); setInterval(kirimPosisi, lacak ? 5000 : 20000);
     }
 })();

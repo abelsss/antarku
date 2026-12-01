@@ -6,7 +6,7 @@
         <input class="input" id="identitas" name="identitas" value="<?= old('identitas') ?>" placeholder="nama@email.com" autocomplete="username" required></div>
     <div class="field"><label for="password">Password</label>
         <input class="input" type="password" id="password" name="password" autocomplete="current-password" required></div>
-    <a class="link right" href="#" onclick="alert('Untuk mengatur ulang password, hubungi admin ANTARKU.');return false;">Lupa password?</a>
+    <a class="link right" href="<?= url('lupa-password') ?>?peran=penumpang">Lupa password?</a>
     <button class="btn btn-primary btn-block">Masuk</button>
 </form>
 <p class="center muted">Belum punya akun? <a class="link" href="<?= url('daftar') ?>">Daftar sekarang</a></p>

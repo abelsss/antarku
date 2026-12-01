@@ -19,12 +19,13 @@ $driverOnline = isset($drv) && !empty($drv['status_online']);
 <?php if ($map): ?><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"><?php endif ?>
 <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
 </head>
-<body class="<?= $map ? 'has-map' : 'no-map' ?>" data-base="<?= e(url('')) ?>"
+<body class="<?= $map ? 'has-map' : 'no-map' ?>" data-base="<?= e(url('')) ?>"<?= $nav ? ' data-notif-url="' . e(url('api/notifikasi')) . '"' : '' ?>
       <?= $driverOnline ? 'data-driver-online="1" data-posisi-url="' . e(url('driver/posisi')) . '"' : '' ?>>
 <?php if ($map): ?>
 <div class="layout map-layout">
     <header class="top">
         <h1><?= e($topTitle) ?></h1>
+        <?php if ($nav) { partial('lonceng'); } ?>
         <?php if ($logout): ?>
         <form method="post" action="<?= url('keluar') ?>"><?= csrf_field() ?>
             <button class="icon-btn" title="Keluar" aria-label="Keluar">
@@ -47,6 +48,7 @@ $driverOnline = isset($drv) && !empty($drv['status_online']);
 <div class="layout narrow">
     <header class="top">
         <h1><?= e($topTitle) ?></h1>
+        <?php if ($nav) { partial('lonceng'); } ?>
         <?php if ($logout): ?>
         <form method="post" action="<?= url('keluar') ?>"><?= csrf_field() ?>
             <button class="icon-btn" title="Keluar" aria-label="Keluar"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button>
@@ -65,5 +67,6 @@ $driverOnline = isset($drv) && !empty($drv['status_online']);
 <script src="<?= asset('js/map.js') ?>"></script><?php endif ?>
 <script src="<?= asset('js/app.js') ?>"></script>
 <?php if (!empty($mapData['interactive'])): ?><script src="<?= asset('js/pesan.js') ?>"></script><?php endif ?>
+<?php if (!empty($chatJs)): ?><script src="<?= asset('js/chat.js') ?>"></script><?php endif ?>
 </body>
 </html>
