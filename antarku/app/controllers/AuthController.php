@@ -1,5 +1,9 @@
 <?php
 class AuthController extends Controller {
+    private const MAKS_GAGAL    = 5;   // per akun/ID
+    private const MAKS_GAGAL_IP = 20;  // per alamat IP
+    private const JENDELA_MENIT = 15;  // lama jendela hitung & kunci
+
     private function sudahLogin(): void {
         if (!empty($_SESSION['user_id'])) { redirect($_SESSION['role'] === 'driver' ? 'driver' : 'penumpang'); }
     }
@@ -22,21 +26,27 @@ class AuthController extends Controller {
 
     public function prosesLoginPenumpang(): void {
         $identitas = trim($_POST['identitas'] ?? '');
+        $kId = $this->kunciLogin('penumpang', $identitas);
+        $this->pastikanBolehCoba('login/penumpang', $kId);
         $u = (new User())->cariPenumpang($identitas);
         if (!$u || !password_verify($_POST['password'] ?? '', $u['password_hash'])) {
-            $this->withOld('login/penumpang', 'Email/nomor telepon atau password salah.');
-        }
+        $this->gagalLogin('login/penumpang', $kId, 'Email/nomor telepon atau password salah.');
+    }
+        (new LoginLimiter())->hapus($kId);
         $this->masuk($u, 'penumpang');
     }
     public function prosesLoginDriver(): void {
         $kode = strtoupper(trim($_POST['kode_driver'] ?? ''));
+        $kId = $this->kunciLogin('driver', $kode);
+        $this->pastikanBolehCoba('login/driver', $kId);
         $u = (new User())->cariDriver($kode);
         if (!$u || !password_verify($_POST['password'] ?? '', $u['password_hash'])) {
-            $this->withOld('login/driver', 'ID Driver atau password salah.');
-        }
+        $this->gagalLogin('login/driver', $kId, 'ID Driver atau password salah.');
+    }
         if ($u['status_verifikasi'] !== 'terverifikasi') {
             $this->withOld('login/driver', 'Akun driver belum terverifikasi. Hubungi admin.');
         }
+        (new LoginLimiter())->hapus($kId);
         $this->masuk($u, 'driver');
     }
 
@@ -62,6 +72,31 @@ class AuthController extends Controller {
         $_SESSION = [];
         session_regenerate_id(true);
         redirect('/');
+    }
+
+    // Pembatasan Percobaan Login
+    private function kunciLogin(string $role, string $identitas): string {
+        return hash('sha256', $role . '|' . mb_strtolower($identitas));
+    }
+    private function kunciIp(): string {
+        return hash('sha256', 'ip|' . ($_SERVER['REMOTE_ADDR'] ?? ''));
+    }
+    // Dipakai sebelum memriksa password agar akun terkunci tidak bisa dipakai
+    private function pastikanBolehCoba(string $path, string $kId): void {
+        $lim  = new LoginLimiter();
+        $sisa = max(
+            $lim->sisaDetik($kId, self::MAKS_GAGAL, self::JENDELA_MENIT),
+            $lim->sisaDetik($this->kunciIp(), self::MAKS_GAGAL_IP, self::JENDELA_MENIT)
+        );
+        if ($sisa > 0) {
+            $menit = (int)ceil($sisa / 60);
+            $this->withOld($path, "Terlalu banyak percobaan gagal. Coba lagi dalam {$menit} menit.");
+        }
+    }
+
+    private function gagalLogin(string $path, string $kId, string $pesan): void {
+        (new LoginLimiter())->catat($kId, $this->kunciIp());
+        $this->withOld($path, $pesan);
     }
 
     private function masuk(array $u, string $role): void {

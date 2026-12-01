@@ -28,6 +28,8 @@ $infoPnp = e($penumpang['nama']) . ' · ' . e(bintang($penumpang['rating'])) . (
     <form method="post" action="<?= url('driver/penawaran/' . $last['id_penawaran'] . '/sepakat') ?>"><?= csrf_field() ?>
         <button class="btn btn-primary btn-block">Sepakati · <?= rupiah($last['nominal']) ?></button></form>
     <a class="btn btn-soft btn-block" href="<?= url('driver/pesanan/' . $p['id_pesanan'] . '/tawar') ?>">Tawarkan harga baru</a>
+    <form method="post" action="<?= url('driver/penawaran/' . $last['id_penawaran'] . '/tolak') ?>"><?= csrf_field() ?>
+        <button class="btn btn-outline btn-block">Tolak &amp; lewati pesanan</button></form>
 
 <?php elseif ($mode === 'menunggu'): ?>
     <div class="searching"><div class="spinner"></div>
@@ -46,6 +48,9 @@ $infoPnp = e($penumpang['nama']) . ' · ' . e(bintang($penumpang['rating'])) . (
     <?php partial('aksi_hubungi', ['idPesanan' => $p['id_pesanan'], 'telp' => $p['telp_penumpang']]) ?>
     <form method="post" action="<?= url('driver/pesanan/' . $p['id_pesanan'] . '/tiba') ?>"><?= csrf_field() ?>
         <button class="btn btn-primary btn-block">Saya sudah tiba</button></form>
+    <form method="post" action="<?= url('driver/pesanan/' . $p['id_pesanan'] . '/batal') ?>"
+          onsubmit="return confirm('Batalkan penjemputan? Pesanan akan dicarikan driver lain.')"><?= csrf_field() ?>
+        <button class="btn btn-outline btn-block">Batalkan penjemputan</button></form>
 
 <?php elseif ($mode === 'berjalan'): ?>
     <span class="chip">DALAM PERJALANAN</span>

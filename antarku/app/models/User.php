@@ -16,6 +16,20 @@ class User extends Model {
     public function telpAda(string $telp): bool {
         return (bool)$this->val("SELECT COUNT(*) FROM users WHERE no_telp = ?", [$telp]);
     }
+    public function find(int $idUser): ?array {
+    return $this->one("SELECT id_user, nama, email, no_telp, password_hash FROM users WHERE id_user = ?", [$idUser]);
+}
+    // Sama seperti telpAda, tapi mengabaikan pengguna itu sendiri untuk edit profil
+    public function telpAdaUntukLain(string $telp, int $idUser): bool {
+        return (bool)$this->val("SELECT COUNT(*) FROM users WHERE no_telp = ? AND id_user <> ?", [$telp, $idUser]);
+    }
+    public function ubahProfil(int $idUser, string $nama, string $telp): void {
+        $this->run("UPDATE users SET nama = ?, no_telp = ? WHERE id_user = ?", [$nama, $telp, $idUser]);
+    }
+    public function ubahSandi(int $idUser, string $passwordBaru): void {
+        $this->run("UPDATE users SET password_hash = ? WHERE id_user = ?",
+            [password_hash($passwordBaru, PASSWORD_DEFAULT), $idUser]);
+    }
     // Membuat akun + profil penumpang dalam satu transaksi
     public function buatPenumpang(string $nama, string $email, string $telp, string $password): array {
         $this->db->beginTransaction();

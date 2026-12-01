@@ -56,7 +56,8 @@ class Pesanan extends Model {
     // Pesanan tanpa driver terlalu lama dibatalkan otomatis oleh sistem
     public function kedaluwarsa(): void {
         $batas = date('Y-m-d H:i:s', time() - 60 * (int)cfg('app.pesanan_kedaluwarsa_menit', 15));
-        $ids = $this->all("SELECT id_pesanan FROM pesanan WHERE id_driver IS NULL AND status IN ('mencari_driver','negosiasi') AND dibuat_pada < ?", [$batas]);
+        $ids = $this->all("SELECT id_pesanan FROM pesanan WHERE id_driver IS NULL AND status IN ('mencari_driver','negosiasi')
+            AND COALESCE(dicari_sejak, dibuat_pada) < ?", [$batas]);
         foreach ($ids as $r) {
             $this->batal((int)$r['id_pesanan'], 'sistem', 'Tidak ada driver yang menerima', ['mencari_driver', 'negosiasi']);
         }
@@ -115,6 +116,21 @@ class Pesanan extends Model {
             $this->run("UPDATE penawaran SET status = 'kedaluwarsa' WHERE id_pesanan = ? AND status = 'menunggu'", [$id]);
         }
         return $n > 0;
+    }
+
+    // Driver membatalkan saat menuju jemput: pesanan dikembalikan ke pencarian driver.
+    public function batalOlehDriver(int $id, int $idDriver): bool {
+        $this->db->beginTransaction();
+        try {
+            $n = $this->run("UPDATE pesanan SET id_driver = NULL, id_kendaraan = NULL, harga_disepakati = NULL,
+                diterima_pada = NULL, status = 'mencari_driver', dicari_sejak = ?, driver_batal = driver_batal + 1
+                WHERE id_pesanan = ? AND id_driver = ? AND status = 'menuju_jemput'",
+                [date('Y-m-d H:i:s'), $id, $idDriver]);
+            if ($n === 0) { $this->db->rollBack(); return false; }
+            $this->run("UPDATE penawaran SET status = 'kedaluwarsa' WHERE id_pesanan = ? AND status IN ('diterima','menunggu')", [$id]);
+            $this->db->commit();
+            return true;
+        } catch (Throwable $e) { $this->db->rollBack(); throw $e; }
     }
 
     public function riwayatPenumpang(int $idPenumpang, string $filter): array {

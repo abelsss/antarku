@@ -1,0 +1,416 @@
+/* Halaman profil (driver & penumpang). Semua class berawalan .pf- supaya tidak bentrok dengan app.css */
+.pf {
+  --pf-hijau: #0b7a55;
+  --pf-hijau-tua: #0a4d3a;
+  --pf-hijau-muda: #e4f5ec;
+  --pf-garis: #e3e8e5;
+  --pf-teks: #17261f;
+  --pf-redup: #6b7a73;
+  --pf-merah: #d92d20;
+  color: var(--pf-teks);
+  padding-bottom: 24px;
+}
+
+.pf svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Kartu identitas */
+.pf-kartu {
+  background: var(--pf-hijau-muda);
+  border-radius: 20px;
+  padding: 18px 18px 14px;
+}
+
+.pf-kartu-atas {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.pf-avatar {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: #b9e6cf;
+  color: var(--pf-hijau-tua);
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  flex: none;
+}
+
+.pf-nama {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--pf-hijau-tua);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.pf-peran {
+  margin: 2px 0 8px;
+  color: var(--pf-redup);
+  font-size: 14px;
+}
+
+.pf-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #cdeedd;
+  color: var(--pf-hijau-tua);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.pf-status::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--pf-hijau);
+}
+
+.pf-kartu-id {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(10, 77, 58, 0.15);
+  font-size: 14px;
+}
+
+.pf-kartu-id svg {
+  color: var(--pf-hijau-tua);
+}
+
+.pf-kartu-id span {
+  color: var(--pf-redup);
+}
+
+.pf-kartu-id strong {
+  margin-left: auto;
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Judul bagian */
+.pf-judul {
+  margin: 22px 0 10px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--pf-hijau-tua);
+}
+
+/* Kartu daftar */
+.pf-daftar {
+  background: #fff;
+  border: 1px solid var(--pf-garis);
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(10, 40, 30, 0.06);
+}
+
+.pf-baris {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  font-size: 14.5px;
+}
+
+.pf-baris + .pf-baris {
+  border-top: 1px solid var(--pf-garis);
+}
+
+.pf-baris > svg {
+  color: var(--pf-hijau-tua);
+}
+
+.pf-baris .label {
+  color: var(--pf-redup);
+}
+
+.pf-baris .nilai {
+  margin-left: auto;
+  text-align: right;
+  font-weight: 500;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Tombol */
+.pf-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  font: inherit;
+  font-size: 15.5px;
+  font-weight: 600;
+  padding: 13px 16px;
+  border-radius: 14px;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.pf-btn-garis {
+  margin-top: 14px;
+  background: #fff;
+  color: var(--pf-hijau);
+  border: 1.5px solid var(--pf-hijau);
+}
+
+.pf-btn-isi {
+  background: var(--pf-hijau);
+  color: #fff;
+  border: 0;
+  padding: 15px 16px;
+  border-radius: 999px;
+}
+
+.pf-btn:focus-visible,
+.pf-pilih:focus-visible,
+.pf-keluar:focus-visible,
+.pf-tutup:focus-visible {
+  outline: 3px solid rgba(11, 122, 85, 0.35);
+  outline-offset: 2px;
+}
+
+/* Baris yang bisa diklik (Password) */
+.pf-pilih {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 16px;
+  background: none;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 16px;
+}
+
+.pf-pilih > svg:first-child {
+  color: var(--pf-hijau-tua);
+}
+
+.pf-pilih b {
+  display: block;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.pf-pilih small {
+  color: var(--pf-redup);
+  font-size: 13px;
+}
+
+.pf-pilih > svg:last-child {
+  margin-left: auto;
+  color: var(--pf-redup);
+}
+
+/* Keluar */
+.pf-keluar {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 0 6px;
+  padding: 8px 4px;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--pf-merah);
+  cursor: pointer;
+}
+
+/* Sheet (muncul dari bawah di HP, jadi dialog di desktop) */
+.pf-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 25, 20, 0.5);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.25s,
+    visibility 0.25s;
+  z-index: 1000;
+}
+
+.pf-backdrop.is-open {
+  opacity: 1;
+  visibility: visible;
+}
+
+.pf-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0 auto;
+  max-width: 520px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 28px 28px 0 0;
+  padding: 10px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  transform: translateY(100%);
+  visibility: hidden;
+  transition:
+    transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0.3s;
+  z-index: 1001;
+}
+
+.pf-sheet.is-open {
+  transform: none;
+  visibility: visible;
+}
+
+.pf-grip {
+  width: 44px;
+  height: 5px;
+  border-radius: 3px;
+  background: #cfd6d2;
+  margin: 0 auto 14px;
+}
+
+.pf-sheet-kepala {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.pf-sheet-kepala h2 {
+  margin: 0;
+  font-size: 22px;
+  color: var(--pf-hijau-tua);
+}
+
+.pf-tutup {
+  background: none;
+  border: 0;
+  padding: 6px;
+  color: var(--pf-teks);
+  cursor: pointer;
+  border-radius: 50%;
+}
+
+.pf-tutup svg {
+  width: 26px;
+  height: 26px;
+}
+
+.pf-form {
+  display: grid;
+  gap: 14px;
+}
+
+.pf-field label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  color: var(--pf-redup);
+}
+
+.pf-field input {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 15.5px;
+  padding: 13px 14px;
+  border: 1px solid var(--pf-garis);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--pf-teks);
+}
+
+.pf-field input:focus {
+  outline: 3px solid rgba(11, 122, 85, 0.25);
+  border-color: var(--pf-hijau);
+}
+
+.pf-kunci {
+  position: relative;
+}
+
+.pf-kunci svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #8a9791;
+}
+
+.pf-kunci input {
+  padding-left: 44px;
+  background: #f1f3f2;
+  color: var(--pf-redup);
+}
+
+.pf-hint {
+  margin: 6px 0 0 2px;
+  font-size: 13px;
+  color: var(--pf-redup);
+}
+
+body.pf-lock {
+  overflow: hidden;
+}
+
+@media (min-width: 700px) {
+  .pf-sheet {
+    top: 50%;
+    bottom: auto;
+    left: 50%;
+    right: auto;
+    width: 480px;
+    margin: 0;
+    border-radius: 24px;
+    padding-bottom: 24px;
+    opacity: 0;
+    transform: translate(-50%, -46%);
+    transition:
+      transform 0.25s,
+      opacity 0.25s,
+      visibility 0.25s;
+  }
+
+  .pf-sheet.is-open {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+
+  .pf-grip {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-sheet,
+  .pf-backdrop {
+    transition: none;
+  }
+}
