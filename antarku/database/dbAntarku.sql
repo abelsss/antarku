@@ -46,13 +46,20 @@ SET NAMES utf8mb4;
 CREATE TABLE users (
     id_user        INT UNSIGNED  NOT NULL AUTO_INCREMENT,
     nama           VARCHAR(100)  NOT NULL,
+    username       VARCHAR(50)   NULL,
     email          VARCHAR(100)  NOT NULL,
     no_telp        VARCHAR(20)   NOT NULL,
+    role           ENUM('penumpang','driver','admin') NOT NULL DEFAULT 'penumpang',
+    status         ENUM('aktif','nonaktif') NOT NULL DEFAULT 'aktif',
+    status_online  TINYINT(1)    NOT NULL DEFAULT 0,
+    terakhir_aktif DATETIME      NULL,
     password_hash  VARCHAR(255)  NOT NULL,
     dibuat_pada    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT pk_users PRIMARY KEY (id_user),
+    CONSTRAINT uq_users_username UNIQUE (username),
     CONSTRAINT uq_users_email   UNIQUE (email),
-    CONSTRAINT uq_users_no_telp UNIQUE (no_telp)
+    CONSTRAINT uq_users_no_telp UNIQUE (no_telp),
+    INDEX idx_users_online (status_online, terakhir_aktif)
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
@@ -117,6 +124,7 @@ CREATE TABLE jenis_layanan (
     tarif_dasar        INT UNSIGNED     NOT NULL,
     tarif_per_km_min   INT UNSIGNED     NOT NULL,
     tarif_per_km_maks  INT UNSIGNED     NOT NULL,
+    aktif              TINYINT(1)       NOT NULL DEFAULT 1,
     CONSTRAINT pk_jenis_layanan PRIMARY KEY (id_layanan),
     CONSTRAINT uq_jenis_layanan_nama UNIQUE (nama),
     CONSTRAINT ck_layanan_tarif CHECK (tarif_per_km_min <= tarif_per_km_maks)
@@ -324,9 +332,30 @@ CREATE TABLE transaksi_saldo (
 CREATE TABLE percobaan_login (
     id_percobaan  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     kunci         CHAR(64)        NOT NULL,
+    tipe          ENUM('akun','ip') NOT NULL DEFAULT 'akun',
+    peran         VARCHAR(20)     NULL,
+    identitas     VARCHAR(120)    NULL,
+    ip_address    VARCHAR(45)     NULL,
+    status        ENUM('gagal','berhasil') NOT NULL DEFAULT 'gagal',
+    aktif_limiter TINYINT(1)      NOT NULL DEFAULT 1,
     dibuat_pada   DATETIME        NOT NULL,
     CONSTRAINT pk_percobaan_login PRIMARY KEY (id_percobaan),
     INDEX idx_percobaan_kunci_waktu (kunci, dibuat_pada)
+) ENGINE=InnoDB;
+
+CREATE TABLE aktivitas_admin (
+    id_aktivitas  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_admin      INT UNSIGNED    NOT NULL,
+    aksi          VARCHAR(80)     NOT NULL,
+    target        VARCHAR(120)    NULL,
+    detail        VARCHAR(255)    NULL,
+    ip_address    VARCHAR(45)     NULL,
+    dibuat_pada   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT pk_aktivitas_admin PRIMARY KEY (id_aktivitas),
+    CONSTRAINT fk_aktivitas_admin_user FOREIGN KEY (id_admin)
+        REFERENCES users (id_user) ON DELETE CASCADE,
+    INDEX idx_aktivitas_waktu (dibuat_pada),
+    INDEX idx_aktivitas_admin (id_admin, dibuat_pada)
 ) ENGINE=InnoDB;
 
 -- =====================================================================
@@ -374,12 +403,13 @@ GROUP BY id_penumpang, DATE_FORMAT(dibuat_pada, '%Y-%m');
 -- Urutan insert mengikuti ketergantungan foreign key.
 -- =====================================================================
 
-INSERT INTO users (id_user, nama, email, no_telp, password_hash, dibuat_pada) VALUES
-(1, 'Nadia Putri',   'nadia.putri@example.com',   '081234567801', '$2y$10$3jeGDx4IBd9mk3kGp55fYevEvYnwCBlsOBW3gHSBChv7wlSBUzAn6', '2026-09-01 08:00:00'),
-(2, 'Budi Santoso',  'budi.santoso@example.com',  '081234567802', '$2y$10$3jeGDx4IBd9mk3kGp55fYevEvYnwCBlsOBW3gHSBChv7wlSBUzAn6', '2026-08-15 09:00:00'),
-(3, 'Raka Pratama',  'raka.pratama@example.com',  '081234567803', '$2y$10$3jeGDx4IBd9mk3kGp55fYevEvYnwCBlsOBW3gHSBChv7wlSBUzAn6', '2026-09-10 10:00:00'),
-(4, 'Dewi Lestari',  'dewi.lestari@example.com',  '081234567804', '$2y$10$3jeGDx4IBd9mk3kGp55fYevEvYnwCBlsOBW3gHSBChv7wlSBUzAn6', '2026-09-12 11:00:00'),
-(5, 'Andi Wijaya',   'andi.wijaya@example.com',   '081234567805', '$2y$10$3jeGDx4IBd9mk3kGp55fYevEvYnwCBlsOBW3gHSBChv7wlSBUzAn6', '2026-11-20 13:00:00');
+INSERT INTO users (id_user, nama, username, email, no_telp, role, status, password_hash, dibuat_pada) VALUES
+(1, 'Nadia Putri',           NULL,    'nadia.putri@example.com',   '081234567801', 'penumpang', 'aktif', '$2y$10$3jeGDx4IBd9mk3kGp55fYevEvYnwCBlsOBW3gHSBChv7wlSBUzAn6', '2026-09-01 08:00:00'),
+(2, 'Budi Santoso',          NULL,    'budi.santoso@example.com',  '081234567802', 'driver',    'aktif', '$2y$10$3jeGDx4IBd9mk3kGp55fYevEvYnwCBlsOBW3gHSBChv7wlSBUzAn6', '2026-08-15 09:00:00'),
+(3, 'Raka Pratama',          NULL,    'raka.pratama@example.com',  '081234567803', 'penumpang', 'aktif', '$2y$10$3jeGDx4IBd9mk3kGp55fYevEvYnwCBlsOBW3gHSBChv7wlSBUzAn6', '2026-09-10 10:00:00'),
+(4, 'Dewi Lestari',          NULL,    'dewi.lestari@example.com',  '081234567804', 'penumpang', 'aktif', '$2y$10$3jeGDx4IBd9mk3kGp55fYevEvYnwCBlsOBW3gHSBChv7wlSBUzAn6', '2026-09-12 11:00:00'),
+(5, 'Andi Wijaya',           NULL,    'andi.wijaya@example.com',   '081234567805', 'driver',    'nonaktif', '$2y$10$3jeGDx4IBd9mk3kGp55fYevEvYnwCBlsOBW3gHSBChv7wlSBUzAn6', '2026-11-20 13:00:00'),
+(6, 'Administrator ANTARKU', 'admin', 'admin@antarku.test',        '081100000001', 'admin',     'aktif', '$2y$10$i3X.ltrcve911BCz4.2bm.F4sDRm5wUf1JCCdwGmHKtLj3LbAxawW', '2026-11-01 08:00:00');
 
 INSERT INTO penumpang (id_penumpang, id_user) VALUES
 (1, 1),  -- Nadia Putri

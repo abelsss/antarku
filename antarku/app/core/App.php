@@ -53,11 +53,12 @@ class App {
         ['GET',  'driver/profil',          'ProfilController@tampilDriver'],
         ['POST', 'driver/profil',          'ProfilController@simpanDriver'],
         ['POST', 'driver/profil/sandi',    'ProfilController@sandiDriver'],
-        // API polling
+        // API polling & heartbeat
         ['GET',  'api/pesanan/{id}/posisi-driver',    'ApiController@posisiDriver'],
         ['GET',  'api/pesanan/{id}/sig',              'ApiController@pesananSig'],
         ['GET',  'api/driver/sig',                    'ApiController@driverSig'],
         ['GET',  'api/riwayat/sig',                   'ApiController@riwayatSig'],
+        ['POST', 'api/heartbeat',                     'ApiController@heartbeat'],
         // Obrolan & notifikasi
         ['GET',  'penumpang/pesanan/{id}/chat',       'ChatController@halaman'],
         ['GET',  'driver/pesanan/{id}/chat',          'ChatController@halaman'],
@@ -73,7 +74,23 @@ class App {
         $path   = trim(preg_replace('#^/public#', '', $path), '/');
         $method = $_SERVER['REQUEST_METHOD'];
 
-        foreach ($this->routes as [$m, $pattern, $handler]) {
+        if ($path === 'adm' || strpos($path, 'adm/') === 0) {
+            $admHelpers = APP_PATH . '/adm/helpers.php';
+            $admRoutes  = APP_PATH . '/adm/routes.php';
+            if (is_file($admHelpers)) { require_once $admHelpers; }
+            $routes = is_file($admRoutes) ? require $admRoutes : [];
+            if ($this->matchAndDispatch($routes, $method, $path)) { return; }
+            (new AdminAuthController())->tidakDitemukan();
+            return;
+        }
+
+        if ($this->matchAndDispatch($this->routes, $method, $path)) { return; }
+        http_response_code(404);
+        (new ErrorController())->galat('Halaman tidak ditemukan.');
+    }
+
+    private function matchAndDispatch(array $routes, string $method, string $path): bool {
+        foreach ($routes as [$m, $pattern, $handler]) {
             if ($m !== $method) { continue; }
             $re = '#^' . preg_replace('#\{\w+\}#', '(\d+)', $pattern) . '$#';
             if (preg_match($re, $path, $match)) {
@@ -86,11 +103,10 @@ class App {
                     http_response_code(500);
                     (new ErrorController())->galat('Terjadi kesalahan pada database. Periksa konfigurasi di config/config.php.');
                 }
-                return;
+                return true;
             }
         }
-        http_response_code(404);
-        (new ErrorController())->galat('Halaman tidak ditemukan.');
+        return false;
     }
 
     private function cekCsrf(): void {

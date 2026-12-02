@@ -14,7 +14,7 @@ $dirSkrip  = realpath(dirname($_SERVER['SCRIPT_FILENAME'] ?? ''));
 define('ASSET_URL', ($dirSkrip !== false && $dirSkrip === $dirPublic) ? $skrip : $skrip . '/public');
 
 spl_autoload_register(function ($class) {
-    foreach (['core', 'controllers', 'models'] as $folder) {
+    foreach (['core', 'controllers', 'models', 'adm/controllers', 'adm/models'] as $folder) {
         $file = APP_PATH . "/$folder/$class.php";
         if (is_file($file)) { require $file; return; }
     }

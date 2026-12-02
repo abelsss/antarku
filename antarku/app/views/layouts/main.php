@@ -19,7 +19,7 @@ $driverOnline = isset($drv) && !empty($drv['status_online']);
 <?php if ($map): ?><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"><?php endif ?>
 <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
 </head>
-<body class="<?= $map ? 'has-map' : 'no-map' ?>" data-base="<?= e(url('')) ?>"<?= $nav ? ' data-notif-url="' . e(url('api/notifikasi')) . '"' : '' ?>
+<body class="<?= $map ? 'has-map' : 'no-map' ?>" data-base="<?= e(url('')) ?>"<?= $nav ? ' data-notif-url="' . e(url('api/notifikasi')) . '"' . ($nav === 'penumpang' ? ' data-heartbeat-url="' . e(url('api/heartbeat')) . '"' : '') : '' ?>
       <?= $driverOnline ? 'data-driver-online="1" data-posisi-url="' . e(url('driver/posisi')) . '"' : '' ?>>
 <?php if ($map): ?>
 <div class="layout map-layout">

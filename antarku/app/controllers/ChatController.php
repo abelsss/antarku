@@ -6,6 +6,14 @@ class ChatController extends Controller {
         if (empty($_SESSION['user_id']) || !in_array($role, ['penumpang', 'driver'], true)) {
             $json ? $this->json(['error' => 'unauthorized'], 401) : redirect('/');
         }
+        $um = new User();
+        $u = $um->find((int)$_SESSION['user_id']);
+        if (!$u || ($u['status'] ?? 'aktif') !== 'aktif') {
+            if ($u) { $um->setOffline((int)$u['id_user']); }
+            $_SESSION = isset($_SESSION['adm']) ? ['adm' => $_SESSION['adm']] : [];
+            $json ? $this->json(['error' => 'inactive'], 401) : redirect('/');
+        }
+        if ($role === 'penumpang') { $um->sentuhAktivitas((int)$u['id_user']); }
         $p = (new Pesanan())->detail($id);
         $milik = $p && $p['id_driver'] && (
             ($role === 'penumpang' && (int)$p['id_penumpang'] === (int)($_SESSION['penumpang_id'] ?? 0)) ||

@@ -52,6 +52,21 @@
         kirimPosisi(); setInterval(kirimPosisi, 20000);
     }
 
+    // Heartbeat aktivitas pengguna: menjaga status online tetap terbarui selama tab aktif
+    var hbUrl = document.body.dataset.heartbeatUrl;
+    if (hbUrl && token) {
+        var kirimHeartbeat = function () {
+            if (document.hidden) { return; }
+            fetch(hbUrl, { method: 'POST', headers: { 'X-CSRF-Token': token }, credentials: 'same-origin' })
+                .then(function (r) { if (r.status === 401) { location.reload(); } })
+                .catch(function () {});
+        };
+        setInterval(kirimHeartbeat, 30000);
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) { kirimHeartbeat(); }
+        });
+    }
+
     // Lonceng notifikasi: perbarui lencana tiap 8 detik dan tampilkan toast untuk notifikasi baru
     var nurl = document.body.dataset.notifUrl, badge = document.getElementById('notifBadge');
     if (nurl && badge) {
@@ -67,7 +82,7 @@
         var cekNotif = function () {
             if (document.hidden) { return; }
             fetch(nurl, { credentials: 'same-origin', cache: 'no-store' })
-                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (r) { if (r.status === 401) { location.reload(); return null; } return r.ok ? r.json() : null; })
                 .then(function (j) {
                     if (!j) { return; }
                     badge.textContent = j.jumlah > 99 ? '99+' : j.jumlah; badge.hidden = !j.jumlah;

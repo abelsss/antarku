@@ -30,9 +30,14 @@ class AuthController extends Controller {
         $this->pastikanBolehCoba('login/penumpang', $kId);
         $u = (new User())->cariPenumpang($identitas);
         if (!$u || !password_verify($_POST['password'] ?? '', $u['password_hash'])) {
-        $this->gagalLogin('login/penumpang', $kId, 'Email/nomor telepon atau password salah.');
-    }
-        (new LoginLimiter())->hapus($kId);
+            $this->gagalLogin('login/penumpang', $kId, 'penumpang', $identitas, 'Email/nomor telepon atau password salah.');
+        }
+        if (($u['status'] ?? 'aktif') !== 'aktif') {
+            $this->gagalLogin('login/penumpang', $kId, 'penumpang', $identitas, 'Akun Anda sedang dinonaktifkan. Hubungi admin.');
+        }
+        $lim = new LoginLimiter();
+        $lim->hapus($kId);
+        $lim->catatDetail($kId, $this->kunciIp(), 'penumpang', $identitas, true);
         $this->masuk($u, 'penumpang');
     }
     public function prosesLoginDriver(): void {
@@ -41,12 +46,22 @@ class AuthController extends Controller {
         $this->pastikanBolehCoba('login/driver', $kId);
         $u = (new User())->cariDriver($kode);
         if (!$u || !password_verify($_POST['password'] ?? '', $u['password_hash'])) {
-        $this->gagalLogin('login/driver', $kId, 'ID Driver atau password salah.');
-    }
-        if ($u['status_verifikasi'] !== 'terverifikasi') {
-            $this->withOld('login/driver', 'Akun driver belum terverifikasi. Hubungi admin.');
+            $this->gagalLogin('login/driver', $kId, 'driver', $kode, 'ID Driver atau password salah.');
         }
-        (new LoginLimiter())->hapus($kId);
+        if ($u['status_verifikasi'] !== 'terverifikasi') {
+            $pesanVerif = [
+                'menunggu'     => 'Akun driver masih menunggu verifikasi admin.',
+                'ditolak'      => 'Pendaftaran akun driver ditolak oleh admin.',
+                'ditangguhkan' => 'Akun driver sedang ditangguhkan. Hubungi admin.',
+            ][$u['status_verifikasi']] ?? 'Akun driver belum terverifikasi. Hubungi admin.';
+            $this->withOld('login/driver', $pesanVerif);
+        }
+        if (($u['status'] ?? 'aktif') !== 'aktif') {
+            $this->gagalLogin('login/driver', $kId, 'driver', $kode, 'Akun Anda sedang dinonaktifkan. Hubungi admin.');
+        }
+        $lim = new LoginLimiter();
+        $lim->hapus($kId);
+        $lim->catatDetail($kId, $this->kunciIp(), 'driver', $kode, true);
         $this->masuk($u, 'driver');
     }
 
@@ -69,7 +84,11 @@ class AuthController extends Controller {
     }
 
     public function keluar(): void {
-        $_SESSION = [];
+        if (!empty($_SESSION['user_id']) && ($_SESSION['role'] ?? '') === 'penumpang') {
+            (new User())->setOffline((int)$_SESSION['user_id']);
+        }
+        $adm = $_SESSION['adm'] ?? null;
+        $_SESSION = $adm !== null ? ['adm' => $adm] : [];
         session_regenerate_id(true);
         redirect('/');
     }
@@ -94,8 +113,8 @@ class AuthController extends Controller {
         }
     }
 
-    private function gagalLogin(string $path, string $kId, string $pesan): void {
-        (new LoginLimiter())->catat($kId, $this->kunciIp());
+    private function gagalLogin(string $path, string $kId, string $role, string $identitas, string $pesan): void {
+        (new LoginLimiter())->catatDetail($kId, $this->kunciIp(), $role, $identitas, false);
         $this->withOld($path, $pesan);
     }
 
@@ -104,8 +123,12 @@ class AuthController extends Controller {
         $_SESSION['user_id'] = (int)$u['id_user'];
         $_SESSION['role']    = $role;
         $_SESSION['nama']    = $u['nama'];
-        if ($role === 'penumpang') { $_SESSION['penumpang_id'] = (int)$u['id_penumpang']; }
-        else                       { $_SESSION['driver_id']    = (int)$u['id_driver']; }
+        if ($role === 'penumpang') {
+            $_SESSION['penumpang_id'] = (int)$u['id_penumpang'];
+            (new User())->setOnline((int)$u['id_user']);
+        } else {
+            $_SESSION['driver_id'] = (int)$u['id_driver'];
+        }
         redirect($role);
     }
 }

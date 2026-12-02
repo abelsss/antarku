@@ -31,6 +31,7 @@ class PenumpangController extends Controller {
         $this->guard('penumpang');
         if ($a = (new Pesanan())->aktifPenumpang($this->pid())) { redirect('penumpang/pesanan/' . $a['id_pesanan']); }
         $l = (new Layanan())->utama();
+        if (!$l) { $this->back('penumpang', 'Layanan pemesanan sedang tidak tersedia saat ini.'); }
         $prefill = null;
         if (koordinat_valid($_GET['lat'] ?? null, $_GET['lng'] ?? null) && !empty($_GET['nama'])) {
             $prefill = ['nama' => (string)$_GET['nama'], 'lat' => (float)$_GET['lat'], 'lng' => (float)$_GET['lng']];
@@ -66,8 +67,10 @@ class PenumpangController extends Controller {
         if ($tawar < $min || $tawar > 10000000) { $this->back('penumpang/pesan', 'Tawaran minimal ' . rupiah($min) . '.'); }
         $metode = in_array($_POST['metode'] ?? '', ['tunai', 'non_tunai'], true) ? $_POST['metode'] : 'tunai';
 
+        $layanan = (new Layanan())->utama();
+        if (!$layanan) { $this->back('penumpang', 'Layanan pemesanan sedang tidak tersedia saat ini.'); }
         $id = $m->buat([
-            'id_penumpang' => $this->pid(), 'id_layanan' => (int)(new Layanan())->utama()['id_layanan'],
+            'id_penumpang' => $this->pid(), 'id_layanan' => (int)$layanan['id_layanan'],
             'jemput_nama' => $jn, 'jemput_lat' => $jl, 'jemput_lng' => $jg,
             'tujuan_nama' => $tn, 'tujuan_lat' => $tl, 'tujuan_lng' => $tg,
             'jarak_km' => round($jarak, 1), 'estimasi_menit' => $est, 'tawaran_awal' => $tawar, 'metode_pembayaran' => $metode,
