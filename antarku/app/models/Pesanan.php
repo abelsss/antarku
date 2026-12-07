@@ -85,28 +85,84 @@ class Pesanan extends Model {
     }
 
     // Selesai: catat pembayaran, pendapatan, dan komisi dalam satu transaksi
-    public function selesaikan(int $id, int $idDriver): bool {
-        $this->db->beginTransaction();
-        try {
-            $now = date('Y-m-d H:i:s');
-            $n = $this->run("UPDATE pesanan SET status = 'selesai', selesai_pada = ?
-                WHERE id_pesanan = ? AND id_driver = ? AND status = 'dalam_perjalanan'", [$now, $id, $idDriver]);
-            if ($n === 0) { $this->db->rollBack(); return false; }
-            $p = $this->one("SELECT harga_disepakati, metode_pembayaran FROM pesanan WHERE id_pesanan = ?", [$id]);
-            $harga = (int)$p['harga_disepakati'];
-            $this->run("INSERT INTO pembayaran (id_pesanan, metode, jumlah, status, dibayar_pada) VALUES (?,?,?, 'berhasil', ?)",
-                [$id, $p['metode_pembayaran'], $harga, $now]);
-            $this->run("INSERT INTO transaksi_saldo (id_driver, id_pesanan, jenis, jumlah, dibuat_pada) VALUES (?,?, 'pendapatan', ?, ?)",
-                [$idDriver, $id, $harga, $now]);
-            $komisi = (int)round($harga * (float)cfg('app.komisi', 0.1));
-            if ($komisi > 0) {
-                $this->run("INSERT INTO transaksi_saldo (id_driver, id_pesanan, jenis, jumlah, dibuat_pada) VALUES (?,?, 'komisi', ?, ?)",
-                    [$idDriver, $id, $komisi, $now]);
-            }
-            $this->db->commit();
-            return true;
-        } catch (Throwable $e) { $this->db->rollBack(); throw $e; }
+    public function selesaikan(int $id, int $idDriver): bool
+{
+    $this->db->beginTransaction();
+
+    try {
+        $p = $this->one(
+            "SELECT * FROM pesanan
+             WHERE id_pesanan = ? FOR UPDATE",
+            [$id]
+        );
+
+        if (
+            !$p ||
+            (int)$p['id_driver'] !== $idDriver ||
+            $p['status'] !== 'dalam_perjalanan'
+        ) {
+            $this->db->rollBack();
+            return false;
+        }
+
+        $harga = (int)$p['harga_disepakati'];
+        $rate = (float)cfg('app.komisi', 0.1);
+
+        if ($harga <= 0 || $rate < 0 || $rate > 1) {
+            throw new RuntimeException(
+                'Nominal atau komisi tidak valid.'
+            );
+        }
+
+        $komisi = (int)round($harga * $rate);
+        $tunai = $p['metode_pembayaran'] === 'tunai';
+        $now = date('Y-m-d H:i:s');
+
+        $this->run(
+            "INSERT INTO pembayaran
+             (
+                 id_pesanan, metode, jumlah, status,
+                 dibayar_pada, komisi_jumlah
+             )
+             VALUES (?, ?, ?, ?, ?, ?)",
+            [
+                $id,
+                $p['metode_pembayaran'],
+                $harga,
+                $tunai ? 'berhasil' : 'menunggu',
+                $tunai ? $now : null,
+                $komisi,
+            ]
+        );
+
+        // Tarif tunai sudah diterima langsung oleh driver.
+        // Saldo aplikasi hanya dikenakan komisi.
+        if ($tunai && $komisi > 0) {
+            $this->run(
+                "INSERT INTO transaksi_saldo
+                 (id_driver, id_pesanan, jenis, jumlah)
+                 VALUES (?, ?, 'komisi', ?)",
+                [$idDriver, $id, $komisi]
+            );
+        }
+
+        $this->run(
+            "UPDATE pesanan
+             SET status = 'selesai', selesai_pada = ?
+             WHERE id_pesanan = ?",
+            [$now, $id]
+        );
+
+        $this->db->commit();
+        return true;
+    } catch (Throwable $e) {
+        if ($this->db->inTransaction()) {
+            $this->db->rollBack();
+        }
+
+        throw $e;
     }
+}
 
     public function batal(int $id, string $oleh, string $alasan, array $statusBoleh): bool {
         $in = implode(',', array_fill(0, count($statusBoleh), '?'));

@@ -4,16 +4,24 @@ class AdminAuthController extends AdmController {
     private const MAKS_GAGAL_IP = 20;
     private const JENDELA_MENIT = 15;
 
-    public function login(): void {
-        if ($this->adminId() > 0) {
-            redirect('adm/dashboard');
-        }
-        if ($this->hasNonAdminUserSession()) {
-            $this->tolak();
-            return;
-        }
-        $this->renderAdm('login', ['title' => 'Admin Login'], 'adm_auth');
+    public function login(): void
+{
+    if ($this->adminId() > 0) {
+        redirect('adm/dashboard');
     }
+
+    if ($this->hasNonAdminUserSession()) {
+        $this->tolak();
+        return;
+    }
+
+    // Menggunakan layout login yang sama
+    // dengan Penumpang dan Driver.
+    $this->render('auth/login_admin', [
+        'title' => 'Masuk Admin',
+        'layout' => 'auth',
+    ]);
+}
 
     public function prosesLogin(): void {
         if ($this->adminId() > 0) {

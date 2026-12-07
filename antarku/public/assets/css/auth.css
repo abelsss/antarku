@@ -1,0 +1,379 @@
+/* Tampilan autentikasi ANTARKU */
+body.auth-refresh {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: 32px;
+    background: #f3f7f4;
+}
+
+.auth-refresh .auth-shell {
+    display: grid;
+    grid-template-columns: 44% 56%;
+    width: 100%;
+    max-width: 1240px;
+    min-height: 700px;
+    overflow: hidden;
+    border: 1px solid #e0e9e3;
+    border-radius: 28px;
+    background: #fff;
+    box-shadow: 0 20px 70px rgba(19, 62, 40, 0.07);
+}
+
+/* Panel pengenalan */
+.auth-refresh .auth-story {
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+    padding: 44px;
+    background: #e8f4ed;
+}
+
+.auth-refresh .auth-brand {
+    display: inline-flex;
+    align-self: flex-start;
+}
+
+.auth-refresh .auth-brand img {
+    display: block;
+    width: 150px;
+    max-width: 100%;
+    height: auto;
+}
+
+.auth-refresh .auth-kicker {
+    display: block;
+    color: #087f5b;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.6px;
+}
+
+.auth-refresh .auth-story h2 {
+    margin: 16px 0;
+    color: #104b35;
+    font-size: clamp(30px, 3vw, 44px);
+    line-height: 1.16;
+    letter-spacing: -1.5px;
+}
+
+.auth-refresh .auth-story p {
+    color: #587163;
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+.auth-refresh .auth-route {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    padding: 25px;
+    border: 1px solid #d8e7dd;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.8);
+}
+
+.auth-refresh .auth-route::before {
+    content: "";
+    position: absolute;
+    top: 38px;
+    bottom: 38px;
+    left: 31px;
+    border-left: 2px dashed #9bc7ac;
+}
+
+.auth-refresh .auth-route-stop {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-left: 30px;
+}
+
+.auth-refresh .auth-route-stop::before {
+    content: "";
+    position: absolute;
+    top: 5px;
+    left: 0;
+    width: 14px;
+    height: 14px;
+    border: 3px solid #087f5b;
+    border-radius: 50%;
+    background: #fff;
+}
+
+.auth-refresh .auth-route-stop:last-child::before {
+    background: #087f5b;
+}
+
+.auth-refresh .auth-route small {
+    color: #718477;
+    font-size: 9px;
+    letter-spacing: 1px;
+}
+
+.auth-refresh .auth-route strong {
+    color: #164b36;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.auth-refresh .auth-story-foot {
+    margin-top: auto;
+    font-size: 12px;
+}
+
+/* Panel formulir */
+.auth-refresh .auth-panel {
+    display: grid;
+    align-items: center;
+    min-width: 0;
+    padding: 48px;
+}
+
+.auth-refresh .auth-content {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto;
+}
+
+.auth-refresh .auth-content .h1 {
+    color: #123f2e;
+    font-size: 30px;
+    line-height: 1.25;
+    letter-spacing: -0.9px;
+}
+
+.auth-refresh .auth-content .muted {
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.auth-refresh .auth-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 6px 0;
+}
+
+/* Pilihan peran */
+.auth-refresh .auth-role-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.auth-refresh .auth-role-card {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 20px;
+    align-items: center;
+    gap: 14px;
+    padding: 18px;
+    border: 1px solid #dfe9e2;
+    border-radius: 16px;
+    background: #fff;
+}
+
+.auth-refresh .auth-role-card:hover {
+    border-color: #8ebfa0;
+    background: #f2f9f4;
+}
+
+.auth-refresh .auth-role-icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    background: #e8f5ee;
+    color: #087f5b;
+}
+
+.auth-refresh .auth-role-card>span:nth-child(2) {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.auth-refresh .auth-role-card strong {
+    font-size: 15px;
+    color: #173f2d;
+}
+
+.auth-refresh .auth-role-card small {
+    color: #748478;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.auth-refresh .auth-role-arrow {
+    color: #087f5b;
+    font-size: 20px;
+}
+
+/* Navigasi peran pada halaman login */
+.auth-refresh .auth-role-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    padding: 5px;
+    border: 1px solid #e5ece7;
+    border-radius: 14px;
+    background: #f3f7f4;
+}
+
+.auth-refresh .auth-role-tabs a {
+    display: grid;
+    place-items: center;
+    min-height: 42px;
+    padding: 8px;
+    border-radius: 10px;
+    color: #748478;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.auth-refresh .auth-role-tabs a[aria-current="page"] {
+    background: #fff;
+    color: #087f5b;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(20, 60, 40, 0.06);
+}
+
+.auth-refresh .auth-role-tabs a:hover {
+    color: #087f5b;
+}
+
+/* Input dan tombol */
+.auth-refresh .field {
+    gap: 8px;
+}
+
+.auth-refresh .input {
+    min-height: 50px;
+    background: #fafcfb;
+}
+
+.auth-refresh .stack {
+    gap: 18px;
+}
+
+.auth-refresh .btn {
+    min-height: 50px;
+    font-size: 14px;
+}
+
+.auth-refresh .btn-primary:hover {
+    background: #066747;
+}
+
+.auth-refresh .auth-password {
+    position: relative;
+}
+
+.auth-refresh .auth-password .input {
+    padding-right: 110px;
+}
+
+.auth-refresh .auth-eye {
+    position: absolute;
+    top: 7px;
+    right: 8px;
+    min-height: 36px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #087f5b;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.auth-refresh .auth-eye:hover {
+    background: #e8f5ee;
+}
+
+.auth-refresh .auth-forgot {
+    align-self: flex-end;
+    font-size: 12px;
+}
+
+.auth-refresh .auth-foot {
+    text-align: center;
+    color: #748478;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.auth-refresh .auth-back {
+    align-self: center;
+    color: #748478;
+    font-size: 12px;
+}
+
+.auth-refresh .auth-back:hover {
+    color: #087f5b;
+}
+
+.auth-refresh :is(a, button, input):focus-visible {
+    outline: 3px solid #7cbd96;
+    outline-offset: 3px;
+}
+
+/* Tablet dan HP */
+@media (max-width: 900px) {
+    body.auth-refresh {
+        padding: 20px;
+    }
+
+    .auth-refresh .auth-shell {
+        grid-template-columns: 1fr;
+        max-width: 560px;
+        min-height: 0;
+        border-radius: 22px;
+    }
+
+    .auth-refresh .auth-story {
+        gap: 20px;
+        padding: 28px;
+    }
+
+    .auth-refresh .auth-story h2 {
+        margin: 10px 0;
+        font-size: 28px;
+    }
+
+    .auth-refresh .auth-route,
+    .auth-refresh .auth-story-foot {
+        display: none;
+    }
+
+    .auth-refresh .auth-panel {
+        padding: 32px 28px;
+    }
+}
+
+@media (max-width: 420px) {
+    body.auth-refresh {
+        padding: 12px;
+    }
+
+    .auth-refresh .auth-panel,
+    .auth-refresh .auth-story {
+        padding: 24px 20px;
+    }
+
+    .auth-refresh .auth-content .h1 {
+        font-size: 26px;
+    }
+
+    .auth-refresh .auth-role-card {
+        gap: 10px;
+        padding: 14px;
+    }
+}

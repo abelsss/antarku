@@ -1,26 +1,63 @@
-<h1 class="h1">Kamu ingin berangkat<br>sebagai siapa?</h1>
-<p class="muted">Pilih peranmu. Bisa diubah kapan saja.</p>
-<form method="get" action="<?= url('login/penumpang') ?>" id="peranForm" class="stack">
-    <label class="role-card">
-        <input type="radio" name="peran" value="penumpang" checked>
-        <div><div class="role-head"><svg viewBox="0 0 24 24"><path d="M5 16l1.6-5.2A2 2 0 0 1 8.5 9.4h7a2 2 0 0 1 1.9 1.4L19 16"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg><strong>Penumpang</strong></div>
-        <span class="muted">Pesan mobil dan tentukan tarifmu.</span></div>
-        <span class="arrow">→</span>
-    </label>
-    <label class="role-card">
-        <input type="radio" name="peran" value="driver">
-        <div><div class="role-head"><svg viewBox="0 0 24 24"><path d="M5 16l1.6-5.2A2 2 0 0 1 8.5 9.4h7a2 2 0 0 1 1.9 1.4L19 16"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg><strong>Driver</strong></div>
-        <span class="muted">Terima pesanan, raih penghasilan.</span></div>
-        <span class="arrow">→</span>
-    </label>
-    <button class="btn btn-primary btn-block" id="peranBtn">Lanjut sebagai Penumpang</button>
-</form>
-<p class="muted small">Partner perjalanan, setiap hari.</p>
-<script>
-document.querySelectorAll('#peranForm input[name=peran]').forEach(function (r) {
-    r.addEventListener('change', function () {
-        document.getElementById('peranForm').action = '<?= url('login/') ?>' + r.value;
-        document.getElementById('peranBtn').textContent = 'Lanjut sebagai ' + (r.value === 'driver' ? 'Driver' : 'Penumpang');
-    });
-});
-</script>
+<?php
+$pilihanPeran = [
+    [
+        'nama' => 'Penumpang',
+        'url' => 'login/penumpang',
+        'teks' => 'Pesan mobil dan sepakati tarif perjalanan.',
+        'ikon' => 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0',
+    ],
+    [
+        'nama' => 'Driver',
+        'url' => 'login/driver',
+        'teks' => 'Temukan pesanan dan kelola perjalananmu.',
+        'ikon' => 'M5 16l2-7h10l2 7M3 16h18v4H3zM7 20v2M17 20v2',
+    ],
+    [
+        'nama' => 'Admin',
+        'url' => 'adm',
+        'teks' => 'Kelola pengguna, driver, dan operasional.',
+        'ikon' => 'M12 3l8 3v6c0 5-8 9-8 9S4 17 4 12V6l8-3M9 12l2 2 4-4',
+    ],
+];
+?>
+
+<span class="auth-kicker">
+    SELAMAT DATANG DI ANTARKU
+</span>
+
+<h1 class="h1">Masuk sebagai siapa?</h1>
+
+<p class="muted">
+    Pilih peran untuk melanjutkan ke halaman masuk.
+</p>
+
+<div class="auth-role-list">
+    <?php foreach ($pilihanPeran as $item): ?>
+        <a
+            class="auth-role-card"
+            href="<?= e(url($item['url'])) ?>"
+        >
+            <span class="auth-role-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <path d="<?= e($item['ikon']) ?>"/>
+                </svg>
+            </span>
+
+            <span>
+                <strong><?= e($item['nama']) ?></strong>
+                <small><?= e($item['teks']) ?></small>
+            </span>
+
+            <span class="auth-role-arrow" aria-hidden="true">
+                →
+            </span>
+        </a>
+    <?php endforeach ?>
+</div>
+
+<p class="auth-foot">
+    Belum punya akun penumpang?
+    <a class="link" href="<?= e(url('daftar')) ?>">
+        Daftar sekarang
+    </a>
+</p>

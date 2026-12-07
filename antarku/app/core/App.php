@@ -66,6 +66,22 @@ class App {
         ['POST', 'api/pesanan/{id}/chat',             'ChatController@kirim'],
         ['GET',  'notifikasi',                        'NotifikasiController@daftar'],
         ['GET',  'api/notifikasi',                    'NotifikasiController@ringkas'],
+        // Pembayaran
+[
+    'POST',
+    'penumpang/pesanan/{id}/bayar',
+    'PembayaranController@bayar'
+],
+[
+    'POST',
+    'penumpang/pesanan/{id}/cek-pembayaran',
+    'PembayaranController@cek'
+],
+[
+    'POST',
+    'pembayaran/notifikasi',
+    'PembayaranController@notifikasi'
+],
     ];
 
     public function run(): void {
@@ -95,14 +111,29 @@ class App {
             $re = '#^' . preg_replace('#\{\w+\}#', '(\d+)', $pattern) . '$#';
             if (preg_match($re, $path, $match)) {
                 array_shift($match);
-                if ($method === 'POST') { $this->cekCsrf(); }
+                if (
+    $method === 'POST' &&
+    $path !== 'pembayaran/notifikasi'
+) {
+    $this->cekCsrf();
+}
                 [$class, $action] = explode('@', $handler);
                 try {
                     (new $class())->$action(...array_map('intval', $match));
                 } catch (PDOException $ex) {
-                    http_response_code(500);
-                    (new ErrorController())->galat('Terjadi kesalahan pada database. Periksa konfigurasi di config/config.php.');
-                }
+    http_response_code(500);
+
+    // Sementara untuk melihat penyebab error di localhost.
+    echo '<pre>';
+    echo htmlspecialchars(
+        $ex->getMessage(),
+        ENT_QUOTES,
+        'UTF-8'
+    );
+    echo '</pre>';
+
+    exit;
+}
                 return true;
             }
         }

@@ -71,40 +71,208 @@ $rute = ['jemput' => $p['jemput_nama'], 'tujuan' => $p['tujuan_nama'], 'infoT' =
         <strong class="plat"><?= e($p['plat_nomor'] ?? '') ?></strong>
     </div>
     <?php partial('rute', $rute) ?>
-    <script>
-    window.addEventListener('load', function () {
-    var urlPosisi = <?= json_encode(url('api/pesanan/' . (int)$p['id_pesanan'] . '/posisi-driver')) ?>;
+    <p
+    id="statusPelacakan"
+    class="card-soft small"
+    role="status"
+>
+    Menunggu lokasi terbaru dari driver…
+</p>
 
-    // Zoom peta supaya jemput, tujuan, dan driver sama-sama terlihat
-    function tampilkanSemua(ll) {
-        var titik = [ll];
-        if (AK.cfg.jemput) { titik.push([AK.cfg.jemput.lat, AK.cfg.jemput.lng]); }
-        if (AK.cfg.tujuan) { titik.push([AK.cfg.tujuan.lat, AK.cfg.tujuan.lng]); }
-        AK.map.fitBounds(titik, { padding: [40, 40] });
+<script>
+window.addEventListener('load', function () {
+    if (!window.AK) return;
+
+    var urlPosisi = <?= json_encode(
+        url(
+            'api/pesanan/' .
+            (int)$p['id_pesanan'] .
+            '/posisi-driver'
+        )
+    ) ?>;
+
+    var info = document.getElementById('statusPelacakan');
+    var animasi;
+    var selesai = false;
+
+    // Lokasi awal belum dikonfirmasi oleh pemeriksaan terbaru.
+    if (AK.driverPin) {
+        AK.driverPin.setOpacity(0.4);
+    }
+
+    function pesan(teks) {
+        if (info && info.textContent !== teks) {
+            info.textContent = teks;
+        }
+    }
+
+    function geser(ll) {
+        cancelAnimationFrame(animasi);
+
+        if (!AK.driverPin) {
+            AK.driverPin = AK.pin(ll, 'pin-driver');
+            AK.map.panTo(ll);
+            return;
+        }
+
+        AK.driverPin.setOpacity(1);
+
+        if (
+            matchMedia(
+                '(prefers-reduced-motion: reduce)'
+            ).matches
+        ) {
+            AK.driverPin.setLatLng(ll);
+            return;
+        }
+
+        var awal = AK.driverPin.getLatLng();
+        var mulai = performance.now();
+
+        function langkah(now) {
+            var t = Math.min((now - mulai) / 900, 1);
+
+            AK.driverPin.setLatLng([
+                awal.lat + (ll[0] - awal.lat) * t,
+                awal.lng + (ll[1] - awal.lng) * t
+            ]);
+
+            if (t < 1) {
+                animasi = requestAnimationFrame(langkah);
+            }
+        }
+
+        animasi = requestAnimationFrame(langkah);
     }
 
     async function perbarui() {
-        if (!window.AK) { return; }
-        try {
-            var res = await fetch(urlPosisi, { headers: { 'Accept': 'application/json' } });
-            if (!res.ok) { return; }
-            var d = await res.json();
-            if (d.lat === null || d.lng === null) { return; }
-            var ll = [d.lat, d.lng];
-            if (AK.driverPin) {
-                AK.driverPin.setLatLng(ll);
-            } else {
-                AK.driverPin = AK.pin(ll, 'pin-driver');
-                // tunggu sebentar agar zoom rute (OSRM) selesai dulu
-                setTimeout(function () { tampilkanSemua(ll); }, 1500);
-            }
-        } catch (e) { /* abaikan, coba lagi di putaran berikutnya */ }
+    if (selesai) return;
+
+    if (document.hidden) {
+        setTimeout(perbarui, 3000);
+        return;
     }
 
+    var abort = new AbortController();
+
+    var batas = setTimeout(function () {
+        abort.abort();
+    }, 8000);
+
+    try {
+        var res = await fetch(urlPosisi, {
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: {
+                'Accept': 'application/json'
+            },
+            signal: abort.signal
+        });
+
+        if (!res.ok || res.redirected) {
+            throw new Error('Gagal mengambil posisi');
+        }
+
+        var d = await res.json();
+
+        // 1. Hentikan rute ketika perjalanan sudah berakhir.
+        if (
+            ![
+                'menuju_jemput',
+                'dalam_perjalanan'
+            ].includes(d.status)
+        ) {
+            AK.perbaruiRuteDriver(null, d.status);
+
+            selesai = true;
+            cancelAnimationFrame(animasi);
+
+            if (AK.driverPin) {
+                AK.map.removeLayer(AK.driverPin);
+                AK.driverPin = null;
+            }
+
+            pesan('Pelacakan perjalanan sudah berakhir.');
+            return;
+        }
+
+        // 2. Hapus rute ketika lokasi belum tersedia.
+        if (
+            d.lat === null ||
+            d.lng === null ||
+            d.usia_detik === null
+        ) {
+            AK.perbaruiRuteDriver(null, d.status);
+
+            cancelAnimationFrame(animasi);
+
+            if (AK.driverPin) {
+                AK.map.removeLayer(AK.driverPin);
+                AK.driverPin = null;
+            }
+
+            pesan('Menunggu lokasi terbaru dari driver.');
+            return;
+        }
+
+        // 3. Hapus rute ketika lokasi sudah terlalu lama.
+        if (d.usia_detik > 30) {
+            AK.perbaruiRuteDriver(null, d.status);
+
+            cancelAnimationFrame(animasi);
+
+            if (AK.driverPin) {
+                AK.driverPin.setOpacity(0.4);
+            }
+
+            pesan(
+                'Lokasi driver belum diperbarui. Marker menunjukkan posisi terakhir.'
+            );
+            return;
+        }
+
+        var lat = Number(d.lat);
+        var lng = Number(d.lng);
+
+        if (
+            !Number.isFinite(lat) ||
+            !Number.isFinite(lng)
+        ) {
+            throw new Error('Posisi tidak valid');
+        }
+
+        // Perbarui posisi marker.
+        geser([lat, lng]);
+
+        // Hitung ulang rute dari posisi driver terbaru.
+        AK.perbaruiRuteDriver({
+            lat: lat,
+            lng: lng
+        }, d.status);
+
+        pesan('Lokasi driver diperbarui otomatis.');
+    } catch (_) {
+        cancelAnimationFrame(animasi);
+
+        if (AK.driverPin) {
+            AK.driverPin.setOpacity(0.4);
+        }
+
+        pesan(
+            'Belum dapat memperbarui lokasi. Menampilkan posisi terakhir.'
+        );
+    } finally {
+        clearTimeout(batas);
+
+        if (!selesai) {
+            setTimeout(perbarui, 3000);
+        }
+    }
+}
+
     perbarui();
-    setInterval(perbarui, 10000);
-    });
-    </script>
+});
+</script>
     <?php partial('aksi_hubungi', ['idPesanan' => $p['id_pesanan'], 'telp' => $p['telp_driver']]) ?>
     <?php if ($st === 'menuju_jemput'): ?>
         <form method="post" action="<?= url('penumpang/pesanan/' . $p['id_pesanan'] . '/batal') ?>"
@@ -138,4 +306,80 @@ $rute = ['jemput' => $p['jemput_nama'], 'tujuan' => $p['tujuan_nama'], 'infoT' =
     <?php partial('rute', $rute) ?>
     <a class="btn btn-primary btn-block" href="<?= url('penumpang/pesan') ?>">Pesan lagi</a>
 
+<?php endif ?>
+
+<?php if (
+    $p['status'] === 'selesai' &&
+    $p['metode_pembayaran'] === 'non_tunai'
+): ?>
+    <?php
+    $stmt = Database::pdo()->prepare(
+        "SELECT status, jumlah
+         FROM pembayaran
+         WHERE id_pesanan = ?"
+    );
+
+    $stmt->execute([(int)$p['id_pesanan']]);
+    $bayar = $stmt->fetch();
+    ?>
+
+    <div class="card stack">
+        <h3 class="h3">Pembayaran perjalanan</h3>
+
+        <strong class="price-lg">
+            <?= rupiah($p['harga_disepakati']) ?>
+        </strong>
+
+        <?php if (
+            $bayar &&
+            $bayar['status'] === 'berhasil'
+        ): ?>
+            <span class="chip">Pembayaran lunas</span>
+
+            <p class="muted">
+                Pembayaran sudah diverifikasi.
+                Terima kasih sudah menggunakan ANTARKU.
+            </p>
+        <?php elseif ($bayar): ?>
+            <p class="muted">
+                Selesaikan pembayaran melalui Midtrans.
+                Setelah membayar, kembali ke halaman ini
+                dan klik Periksa pembayaran.
+            </p>
+
+            <form
+                method="post"
+                action="<?= url(
+                    'penumpang/pesanan/' .
+                    (int)$p['id_pesanan'] .
+                    '/bayar'
+                ) ?>"
+            >
+                <?= csrf_field() ?>
+
+                <button class="btn btn-primary btn-block">
+                    Bayar online
+                </button>
+            </form>
+
+            <form
+                method="post"
+                action="<?= url(
+                    'penumpang/pesanan/' .
+                    (int)$p['id_pesanan'] .
+                    '/cek-pembayaran'
+                ) ?>"
+            >
+                <?= csrf_field() ?>
+
+                <button class="btn btn-outline btn-block">
+                    Periksa pembayaran
+                </button>
+            </form>
+        <?php else: ?>
+            <p class="muted">
+                Data pembayaran belum tersedia.
+            </p>
+        <?php endif ?>
+    </div>
 <?php endif ?>

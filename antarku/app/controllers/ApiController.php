@@ -41,24 +41,55 @@ class ApiController extends Controller {
         $this->cekAktif('penumpang');
         $this->json(['sig' => (new Pesanan())->sigPenumpang((int)$_SESSION['penumpang_id'])]);
     }
-    public function posisiDriver(int $id): void {
-        $this->cekAktif('penumpang');
+    public function posisiDriver(int $id): void
+{
+    $this->cekAktif('penumpang');
 
-        $p = (new Pesanan())->detail($id);
-        if (!$p || (int)$p['id_penumpang'] !== (int)$_SESSION['penumpang_id']) {
-            $this->json(['error' => 'forbidden'], 403);
-        }
+    header('Cache-Control: no-store');
 
-        $aktif = in_array($p['status'], ['menuju_jemput', 'dalam_perjalanan'], true);
-        if (!$aktif || empty($p['id_driver'])) {
-            $this->json(['lat' => null, 'lng' => null, 'status' => $p['status']]);
-        }
+    $p = (new Pesanan())->detail($id);
 
-        $pos = (new Driver())->posisiTerakhir((int)$p['id_driver']);
+    if (
+        !$p ||
+        (int)$p['id_penumpang'] !==
+            (int)$_SESSION['penumpang_id']
+    ) {
+        $this->json(['error' => 'forbidden'], 403);
+    }
+
+    $aktif = in_array(
+        $p['status'],
+        ['menuju_jemput', 'dalam_perjalanan'],
+        true
+    );
+
+    if (!$aktif || empty($p['id_driver'])) {
         $this->json([
-            'lat'    => isset($pos['lat_terakhir']) ? (float)$pos['lat_terakhir'] : null,
-            'lng'    => isset($pos['lng_terakhir']) ? (float)$pos['lng_terakhir'] : null,
+            'lat' => null,
+            'lng' => null,
+            'usia_detik' => null,
             'status' => $p['status'],
         ]);
     }
+
+    $pos = (new Driver())->posisiTerakhir(
+        (int)$p['id_driver']
+    );
+
+    $this->json([
+        'lat' => isset($pos['lat_terakhir'])
+            ? (float)$pos['lat_terakhir']
+            : null,
+
+        'lng' => isset($pos['lng_terakhir'])
+            ? (float)$pos['lng_terakhir']
+            : null,
+
+        'usia_detik' => isset($pos['usia_detik'])
+            ? max(0, (int)$pos['usia_detik'])
+            : null,
+
+        'status' => $p['status'],
+    ]);
+}
 }

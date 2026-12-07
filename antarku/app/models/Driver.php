@@ -22,10 +22,35 @@ class Driver extends Model {
             $this->run("UPDATE driver SET status_online = ? WHERE id_driver = ?", [(int)$online, $id]);
         }
     }
-    public function setPosisi(int $id, float $lat, float $lng): void {
-        $this->run("UPDATE driver SET lat_terakhir = ?, lng_terakhir = ? WHERE id_driver = ?", [$lat, $lng, $id]);
-    }
-        public function posisiTerakhir(int $id): ?array {
-        return $this->one("SELECT lat_terakhir, lng_terakhir FROM driver WHERE id_driver = ?", [$id]);
-    }
+    public function setPosisi(
+    int $id,
+    float $lat,
+    float $lng
+): void {
+    $this->run(
+        "UPDATE driver
+         SET lat_terakhir = ?,
+             lng_terakhir = ?,
+             posisi_diperbarui_pada = NOW()
+         WHERE id_driver = ?",
+        [$lat, $lng, $id]
+    );
+}
+
+public function posisiTerakhir(int $id): ?array
+{
+    return $this->one(
+        "SELECT
+            lat_terakhir,
+            lng_terakhir,
+            TIMESTAMPDIFF(
+                SECOND,
+                posisi_diperbarui_pada,
+                NOW()
+            ) AS usia_detik
+         FROM driver
+         WHERE id_driver = ?",
+        [$id]
+    );
+}
 }

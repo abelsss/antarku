@@ -8,14 +8,40 @@ class PenumpangController extends Controller {
         if (!$p || (int)$p['id_penumpang'] !== $this->pid()) { $this->back('penumpang', 'Pesanan tidak ditemukan.'); }
         return $p;
     }
-    private function petaPesanan(array $p): array {
-        $m = ['jemput' => ['lat' => (float)$p['jemput_lat'], 'lng' => (float)$p['jemput_lng'], 'nama' => $p['jemput_nama']],
-              'tujuan' => ['lat' => (float)$p['tujuan_lat'], 'lng' => (float)$p['tujuan_lng'], 'nama' => $p['tujuan_nama']]];
-        if ($p['driver_lat'] !== null && in_array($p['status'], ['menuju_jemput', 'dalam_perjalanan'], true)) {
-            $m['driver'] = ['lat' => (float)$p['driver_lat'], 'lng' => (float)$p['driver_lng']];
-        }
-        return $m;
+    private function petaPesanan(array $p): array
+{
+    $m = [
+        'status' => $p['status'],
+
+        'jemput' => [
+            'lat' => (float)$p['jemput_lat'],
+            'lng' => (float)$p['jemput_lng'],
+            'nama' => $p['jemput_nama'],
+        ],
+
+        'tujuan' => [
+            'lat' => (float)$p['tujuan_lat'],
+            'lng' => (float)$p['tujuan_lng'],
+            'nama' => $p['tujuan_nama'],
+        ],
+    ];
+
+    if (
+        $p['driver_lat'] !== null &&
+        in_array(
+            $p['status'],
+            ['menuju_jemput', 'dalam_perjalanan'],
+            true
+        )
+    ) {
+        $m['driver'] = [
+            'lat' => (float)$p['driver_lat'],
+            'lng' => (float)$p['driver_lng'],
+        ];
     }
+
+    return $m;
+}
 
     public function beranda(): void {
         $this->guard('penumpang');

@@ -2,10 +2,24 @@
 class DriverController extends Controller {
     private function did(): int { return (int)$_SESSION['driver_id']; }
 
-    private function petaPesanan(array $p): array {
-        return ['jemput' => ['lat' => (float)$p['jemput_lat'], 'lng' => (float)$p['jemput_lng'], 'nama' => $p['jemput_nama']],
-                'tujuan' => ['lat' => (float)$p['tujuan_lat'], 'lng' => (float)$p['tujuan_lng'], 'nama' => $p['tujuan_nama']]];
-    }
+    private function petaPesanan(array $p): array
+{
+    return [
+        'status' => $p['status'],
+
+        'jemput' => [
+            'lat' => (float)$p['jemput_lat'],
+            'lng' => (float)$p['jemput_lng'],
+            'nama' => $p['jemput_nama'],
+        ],
+
+        'tujuan' => [
+            'lat' => (float)$p['tujuan_lat'],
+            'lng' => (float)$p['tujuan_lng'],
+            'nama' => $p['tujuan_nama'],
+        ],
+    ];
+}
 
     // Pesanan terbuka, tanpa yang diabaikan, diurutkan dari yang terdekat bila posisi driver diketahui
     private function terbukaUntuk(array $drv): array {
@@ -190,7 +204,7 @@ class DriverController extends Controller {
         if ($ok && ($pp = (new Pesanan())->detail($id))) {
             (new Notifikasi())->kirim((int)$pp['user_penumpang'], 'status', 'Perjalanan selesai', 'Terima kasih sudah naik ANTARKU. Beri penilaian untuk driver.', 'penumpang/pesanan/' . $id, $id);
         }
-        $this->back('driver/pesanan/' . $id, $ok ? 'Perjalanan selesai. Pendapatan sudah dicatat.' : 'Status pesanan tidak dapat diubah.', $ok ? 'ok' : 'error');
+        $this->back('driver/pesanan/' . $id, $ok ? 'Perjalanan selesai. Pembayaran non-tunai menunggu verifikasi; pembayaran tunai dicatat sebagai diterima langsung.' : 'Status pesanan tidak dapat diubah.', $ok ? 'ok' : 'error');
     }
 
     public function batal(int $id): void {
@@ -232,10 +246,13 @@ class DriverController extends Controller {
         ]);
     }
 
-    public function tarik(): void {
-        $this->guard('driver');
-        $jumlah = ke_int($_POST['jumlah'] ?? '');
-        $ok = (new Saldo())->tarik($this->did(), $jumlah);
-        $this->back('driver/saldo', $ok ? 'Penarikan ' . rupiah($jumlah) . ' diajukan.' : 'Jumlah penarikan tidak valid atau melebihi saldo.', $ok ? 'ok' : 'error');
-    }
+    public function tarik(): void
+{
+    $this->guard('driver');
+
+    $this->back(
+        'driver/saldo',
+        'Penarikan belum tersedia. Integrasi transfer ke rekening driver belum diaktifkan.'
+    );
+}
 }
