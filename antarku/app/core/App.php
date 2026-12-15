@@ -9,6 +9,8 @@ class App {
         ['POST', 'login/driver',     'AuthController@prosesLoginDriver'],
         ['GET',  'daftar',           'AuthController@daftar'],
         ['POST', 'daftar',           'AuthController@prosesDaftar'],
+        ['GET',  'daftar/driver',    'AuthController@daftarDriver'],
+        ['POST', 'daftar/driver',    'AuthController@prosesDaftarDriver'],
         ['POST', 'keluar',           'AuthController@keluar'],
         ['GET',  'lupa-password',    'PasswordController@lupa'],
         ['POST', 'lupa-password',    'PasswordController@kirim'],

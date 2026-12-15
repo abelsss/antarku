@@ -320,9 +320,43 @@ body.auth-refresh {
     color: #087f5b;
 }
 
-.auth-refresh :is(a, button, input):focus-visible {
+.auth-refresh :is(a, button, input, select):focus-visible {
     outline: 3px solid #7cbd96;
     outline-offset: 3px;
+}
+
+.auth-refresh .auth-section-label {
+    padding-top: 6px;
+    border-top: 1px solid #e7efe9;
+    color: #087f5b;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.auth-refresh .auth-field-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.auth-refresh .input.auth-readonly {
+    background: #f0f6f2;
+    color: #355444;
+    font-weight: 600;
+    cursor: default;
+}
+
+.auth-refresh select.input {
+    appearance: auto;
+    padding-right: 12px;
+}
+
+@media (max-width: 540px) {
+    .auth-refresh .auth-field-grid {
+        grid-template-columns: 1fr;
+    }
 }
 
 /* Tablet dan HP */

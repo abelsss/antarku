@@ -50,4 +50,92 @@ class User extends Model {
             return ['id_user' => $idUser, 'id_penumpang' => $idPenumpang];
         } catch (Throwable $e) { $this->db->rollBack(); throw $e; }
     }
+
+    public function platAda(string $platNomor): bool {
+        return (bool)$this->val("SELECT COUNT(*) FROM kendaraan WHERE plat_nomor = ?", [$platNomor]);
+    }
+
+    public function kodeDriverBerikutnya(): string {
+        $row = $this->one(
+            "SELECT COUNT(*) AS jml,
+                    COALESCE(MAX(CAST(SUBSTRING_INDEX(kode_driver, '-', -1) AS UNSIGNED)), 0) AS maks
+             FROM driver"
+        );
+        $urutan = max((int)($row['jml'] ?? 0), (int)($row['maks'] ?? 0)) + 1;
+        return sprintf('DR-SBY-%04d', $urutan);
+    }
+
+    // Membuat akun user (nonaktif), profil driver (menunggu verifikasi), dan kendaraan dalam satu transaksi
+    public function buatDriver(
+        string $nama,
+        string $email,
+        string $telp,
+        string $password,
+        int $idLayanan,
+        string $platNomor,
+        int $kapasitas,
+        string $merekModel,
+        string $warna,
+        string $dibuatPada
+    ): array {
+        $hash = password_hash($password, PASSWORD_DEFAULT);
+
+        for ($percobaan = 0; $percobaan < 5; $percobaan++) {
+            $this->db->beginTransaction();
+            try {
+                $row = $this->one(
+                    "SELECT COUNT(*) AS jml,
+                            COALESCE(MAX(CAST(SUBSTRING_INDEX(kode_driver, '-', -1) AS UNSIGNED)), 0) AS maks
+                     FROM driver FOR UPDATE"
+                );
+                $urutan = max((int)($row['jml'] ?? 0), (int)($row['maks'] ?? 0)) + 1 + $percobaan;
+                $kodeDriver = sprintf('DR-SBY-%04d', $urutan);
+
+                $idUser = $this->insert(
+                    "INSERT INTO users (nama, email, no_telp, role, status, status_online, password_hash, dibuat_pada)
+                     VALUES (?, ?, ?, 'driver', 'nonaktif', 0, ?, ?)",
+                    [$nama, $email, $telp, $hash, $dibuatPada]
+                );
+
+                $idDriver = $this->insert(
+                    "INSERT INTO driver (id_user, kode_driver, status_verifikasi, status_online, diperbarui_pada)
+                     VALUES (?, ?, 'menunggu', 0, ?)",
+                    [$idUser, $kodeDriver, $dibuatPada]
+                );
+
+                $idKendaraan = $this->insert(
+                    "INSERT INTO kendaraan (id_driver, id_layanan, merek_model, warna, plat_nomor, kapasitas, aktif)
+                     VALUES (?, ?, ?, ?, ?, ?, 1)",
+                    [$idDriver, $idLayanan, $merekModel, $warna, $platNomor, $kapasitas]
+                );
+
+                $this->db->commit();
+                return [
+                    'id_user'      => $idUser,
+                    'id_driver'    => $idDriver,
+                    'id_kendaraan' => $idKendaraan,
+                    'kode_driver'  => $kodeDriver,
+                    'dibuat_pada'  => $dibuatPada,
+                ];
+            } catch (PDOException $e) {
+                if ($this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                $msg = $e->getMessage();
+                $isKodeDuplikat = $e->getCode() === '23000'
+                    && (str_contains($msg, 'uq_driver_kode') || str_contains($msg, 'kode_driver'));
+                if ($isKodeDuplikat && $percobaan < 4) {
+                    continue;
+                }
+                throw $e;
+            } catch (Throwable $e) {
+                if ($this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                throw $e;
+            }
+        }
+
+        throw new RuntimeException('Gagal menghasilkan kode driver unik.');
+    }
 }

@@ -97,23 +97,6 @@ CREATE TABLE driver (
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
--- kendaraan: mobil milik driver
--- ---------------------------------------------------------------------
-CREATE TABLE kendaraan (
-    id_kendaraan  INT UNSIGNED     NOT NULL AUTO_INCREMENT,
-    id_driver     INT UNSIGNED     NOT NULL,
-    merek_model   VARCHAR(60)      NOT NULL,
-    warna         VARCHAR(30)      NOT NULL,
-    plat_nomor    VARCHAR(15)      NOT NULL,
-    kapasitas     TINYINT UNSIGNED NOT NULL DEFAULT 4,
-    aktif         TINYINT(1)       NOT NULL DEFAULT 1,
-    CONSTRAINT pk_kendaraan PRIMARY KEY (id_kendaraan),
-    CONSTRAINT uq_kendaraan_plat UNIQUE (plat_nomor),
-    CONSTRAINT fk_kendaraan_driver FOREIGN KEY (id_driver)
-        REFERENCES driver (id_driver) ON DELETE CASCADE
-) ENGINE=InnoDB;
-
--- ---------------------------------------------------------------------
 -- jenis_layanan: tipe layanan (saat ini ANTARKU Car).
 -- Rekomendasi tarif pada UI = tarif_dasar + jarak_km x tarif_per_km_min/maks.
 -- ---------------------------------------------------------------------
@@ -128,6 +111,26 @@ CREATE TABLE jenis_layanan (
     CONSTRAINT pk_jenis_layanan PRIMARY KEY (id_layanan),
     CONSTRAINT uq_jenis_layanan_nama UNIQUE (nama),
     CONSTRAINT ck_layanan_tarif CHECK (tarif_per_km_min <= tarif_per_km_maks)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- kendaraan: mobil/kendaraan milik driver
+-- ---------------------------------------------------------------------
+CREATE TABLE kendaraan (
+    id_kendaraan  INT UNSIGNED     NOT NULL AUTO_INCREMENT,
+    id_driver     INT UNSIGNED     NOT NULL,
+    id_layanan    INT UNSIGNED     NULL,
+    merek_model   VARCHAR(60)      NOT NULL,
+    warna         VARCHAR(30)      NOT NULL,
+    plat_nomor    VARCHAR(15)      NOT NULL,
+    kapasitas     TINYINT UNSIGNED NOT NULL DEFAULT 4,
+    aktif         TINYINT(1)       NOT NULL DEFAULT 1,
+    CONSTRAINT pk_kendaraan PRIMARY KEY (id_kendaraan),
+    CONSTRAINT uq_kendaraan_plat UNIQUE (plat_nomor),
+    CONSTRAINT fk_kendaraan_driver FOREIGN KEY (id_driver)
+        REFERENCES driver (id_driver) ON DELETE CASCADE,
+    CONSTRAINT fk_kendaraan_layanan FOREIGN KEY (id_layanan)
+        REFERENCES jenis_layanan (id_layanan) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
@@ -420,12 +423,12 @@ INSERT INTO driver (id_driver, id_user, kode_driver, status_verifikasi, status_o
 (1, 2, 'DR-SBY-0001', 'terverifikasi', 1, -6.242000, 106.798000),  -- Budi Santoso
 (2, 5, 'DR-SBY-0002', 'menunggu',      0, NULL,      NULL);        -- Andi Wijaya
 
-INSERT INTO kendaraan (id_kendaraan, id_driver, merek_model, warna, plat_nomor, kapasitas, aktif) VALUES
-(1, 1, 'Toyota Avanza', 'Putih', 'B 1234 SJK', 4, 1),
-(2, 2, 'Daihatsu Xenia', 'Hitam', 'L 5678 AB',  4, 1);
-
 INSERT INTO jenis_layanan (id_layanan, nama, kapasitas, tarif_dasar, tarif_per_km_min, tarif_per_km_maks) VALUES
 (1, 'ANTARKU Car', 4, 5000, 3200, 4200);  -- 8,4 km -> sekitar Rp32.000 - Rp40.000
+
+INSERT INTO kendaraan (id_kendaraan, id_driver, id_layanan, merek_model, warna, plat_nomor, kapasitas, aktif) VALUES
+(1, 1, 1, 'Toyota Avanza', 'Putih', 'B 1234 SJK', 4, 1),
+(2, 2, 1, 'Daihatsu Xenia', 'Hitam', 'L 5678 AB',  4, 1);
 
 INSERT INTO pesanan
 (id_pesanan, id_penumpang, id_driver, id_kendaraan, id_layanan,

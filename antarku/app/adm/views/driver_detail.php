@@ -30,7 +30,7 @@ $badgeCls = [
                 <div class="adm-kv">
                     <small>Status Akun</small>
                     <span class="adm-badge <?= $isAkunAktif ? 'adm-badge-ok' : 'adm-badge-bad' ?>">
-                        <?= $isAkunAktif ? 'Aktif' : 'Belum Aktif' ?>
+                        <?= $isAkunAktif ? 'Aktif' : ($st === 'menunggu' ? 'Belum Aktif' : 'Tidak Aktif') ?>
                     </span>
                 </div>
                 <div class="adm-kv"><small>Tanggal Pendaftaran</small><strong><?= e(tanggal($drv['dibuat_pada'])) ?></strong></div>
@@ -40,19 +40,17 @@ $badgeCls = [
             </div>
 
             <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--line); display:flex; gap:10px; flex-wrap:wrap;">
-                <?php if ($st !== 'terverifikasi'): ?>
+                <?php if ($st === 'menunggu'): ?>
                     <form method="post" action="<?= url('adm/driver/' . (int)$drv['id_driver'] . '/verifikasi') ?>"
-                          data-confirm="Setujui verifikasi driver <?= e($drv['nama']) ?> (<?= e($drv['kode_driver']) ?>)? Akun ini akan langsung diizinkan login dan menerima pesanan."
-                          data-confirm-title="Setujui Driver"
+                          data-confirm="Setujui pendaftaran driver <?= e($drv['nama']) ?> (<?= e($drv['kode_driver']) ?>)? Akun ini akan langsung aktif, diizinkan login, dan dapat menerima pesanan."
+                          data-confirm-title="Setujui Pendaftaran Driver"
                           data-confirm-label="Ya, Setujui"
                           data-confirm-variant="primary">
                         <?= csrf_field() ?>
                         <input type="hidden" name="status" value="terverifikasi">
-                        <button type="submit" class="adm-btn adm-btn-primary">Setujui Verifikasi</button>
+                        <button type="submit" class="adm-btn adm-btn-primary">Setujui Pendaftaran</button>
                     </form>
-                <?php endif ?>
 
-                <?php if (!in_array($st, ['terverifikasi', 'ditolak'], true)): ?>
                     <form method="post" action="<?= url('adm/driver/' . (int)$drv['id_driver'] . '/verifikasi') ?>"
                           data-confirm="Tolak pendaftaran driver <?= e($drv['nama']) ?> (<?= e($drv['kode_driver']) ?>)? Driver tidak dapat masuk ke aplikasi."
                           data-confirm-title="Tolak Pendaftaran Driver"
@@ -62,21 +60,51 @@ $badgeCls = [
                         <input type="hidden" name="status" value="ditolak">
                         <button type="submit" class="adm-btn adm-btn-danger-soft">Tolak Pendaftaran</button>
                     </form>
-                <?php endif ?>
+                <?php elseif ($st === 'terverifikasi'): ?>
+                    <?php if (!$isAkunAktif): ?>
+                        <form method="post" action="<?= url('adm/driver/' . (int)$drv['id_driver'] . '/verifikasi') ?>"
+                              data-confirm="Aktifkan kembali akun driver <?= e($drv['nama']) ?> (<?= e($drv['kode_driver']) ?>)? Akun driver akan kembali aktif dan dapat mengakses aplikasi."
+                              data-confirm-title="Aktifkan Kembali Akun"
+                              data-confirm-label="Ya, Aktifkan"
+                              data-confirm-variant="primary">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="status" value="terverifikasi">
+                            <button type="submit" class="adm-btn adm-btn-primary">Aktifkan Kembali Akun</button>
+                        </form>
+                    <?php endif ?>
 
-                <?php if ($st === 'terverifikasi'): ?>
                     <form method="post" action="<?= url('adm/driver/' . (int)$drv['id_driver'] . '/verifikasi') ?>"
                           data-confirm="Tangguhkan sementara akun driver <?= e($drv['nama']) ?> (<?= e($drv['kode_driver']) ?>)? Driver akan langsung offline dan akses login ditolak."
-                          data-confirm-title="Tangguhkan Driver"
+                          data-confirm-title="Tangguhkan Akun Driver"
                           data-confirm-label="Ya, Tangguhkan"
                           data-confirm-variant="danger">
                         <?= csrf_field() ?>
                         <input type="hidden" name="status" value="ditangguhkan">
-                        <button type="submit" class="adm-btn adm-btn-warn-soft">Tangguhkan Driver</button>
+                        <button type="submit" class="adm-btn adm-btn-warn-soft">Tangguhkan Akun</button>
+                    </form>
+                <?php elseif ($st === 'ditangguhkan'): ?>
+                    <form method="post" action="<?= url('adm/driver/' . (int)$drv['id_driver'] . '/verifikasi') ?>"
+                          data-confirm="Aktifkan kembali akun driver <?= e($drv['nama']) ?> (<?= e($drv['kode_driver']) ?>)? Status akun akan berubah menjadi Aktif dan driver dapat kembali menggunakan aplikasi."
+                          data-confirm-title="Aktifkan Kembali Akun"
+                          data-confirm-label="Ya, Aktifkan"
+                          data-confirm-variant="primary">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="status" value="terverifikasi">
+                        <button type="submit" class="adm-btn adm-btn-primary">Aktifkan Kembali Akun</button>
+                    </form>
+                <?php elseif ($st === 'ditolak'): ?>
+                    <form method="post" action="<?= url('adm/driver/' . (int)$drv['id_driver'] . '/verifikasi') ?>"
+                          data-confirm="Tinjau ulang pendaftaran driver <?= e($drv['nama']) ?> (<?= e($drv['kode_driver']) ?>)? Status verifikasi akan berubah menjadi Menunggu Verifikasi dan akun tetap Tidak Aktif sampai disetujui."
+                          data-confirm-title="Tinjau Ulang Pendaftaran"
+                          data-confirm-label="Ya, Tinjau Ulang"
+                          data-confirm-variant="primary">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="status" value="menunggu">
+                        <button type="submit" class="adm-btn adm-btn-warn-soft">Tinjau Ulang Pendaftaran</button>
                     </form>
                 <?php endif ?>
 
-                <a class="adm-btn adm-btn-outline" href="<?= url('adm/pengguna/' . (int)$drv['id_user']) ?>">Kelola Akun Pengguna</a>
+                <a class="adm-btn adm-btn-outline" href="<?= url('adm/pengguna/' . (int)$drv['id_user']) ?>">Kelola Akun</a>
             </div>
         </div>
     </div>
@@ -98,8 +126,8 @@ $badgeCls = [
                     <?php foreach ($drv['kendaraan'] as $k): ?>
                         <div class="adm-list-row">
                             <div>
-                                <span class="adm-cell-main"><?= e($k['merek_model']) ?> · <?= e($k['warna']) ?></span>
-                                <span class="adm-cell-sub">Nomor Polisi: <strong><?= e($k['plat_nomor']) ?></strong> · Kapasitas <?= (int)$k['kapasitas'] ?> penumpang</span>
+                                <span class="adm-cell-main"><?= e($k['merek_model']) ?><?= !empty($k['warna']) && $k['warna'] !== '-' ? ' · ' . e($k['warna']) : '' ?></span>
+                                <span class="adm-cell-sub">Nomor Polisi: <strong><?= e($k['plat_nomor']) ?></strong> · Kapasitas <?= (int)$k['kapasitas'] ?> penumpang<?= !empty($k['nama_layanan']) ? ' · Layanan: <strong>' . e($k['nama_layanan']) . '</strong>' : '' ?></span>
                             </div>
                             <span class="adm-badge <?= $k['aktif'] ? 'adm-badge-ok' : 'adm-badge-muted' ?>"><?= $k['aktif'] ? 'Kendaraan Aktif' : 'Nonaktif' ?></span>
                         </div>

@@ -355,6 +355,7 @@ class Admin extends Model {
                     CASE WHEN u.status_online = 1 AND u.terakhir_aktif >= ? THEN 1 ELSE 0 END AS is_online,
                     d.status_online AS driver_siap_order,
                     k.merek_model, k.warna, k.plat_nomor, k.kapasitas, k.aktif AS kendaraan_aktif,
+                    jl.nama AS nama_layanan,
                     (SELECT COUNT(*) FROM kendaraan kx WHERE kx.id_driver = d.id_driver) AS jumlah_kendaraan,
                     (SELECT COUNT(*) FROM pesanan p WHERE p.id_driver = d.id_driver AND p.status = 'selesai') AS total_perjalanan,
                     (SELECT rating_rata FROM v_rating_pengguna r WHERE r.id_user = d.id_user) AS rating
@@ -363,6 +364,7 @@ class Admin extends Model {
              LEFT JOIN kendaraan k ON k.id_kendaraan = (
                  SELECT id_kendaraan FROM kendaraan WHERE id_driver = d.id_driver ORDER BY aktif DESC, id_kendaraan ASC LIMIT 1
              )
+             LEFT JOIN jenis_layanan jl ON jl.id_layanan = k.id_layanan
              WHERE $sqlWhere
              ORDER BY (d.status_verifikasi = 'menunggu') DESC, u.dibuat_pada DESC, d.id_driver DESC
              LIMIT $perPage OFFSET $offset",
@@ -389,7 +391,11 @@ class Admin extends Model {
         $d['is_online'] = $this->hitungOnlineRow($d);
 
         $d['kendaraan'] = $this->all(
-            "SELECT * FROM kendaraan WHERE id_driver = ? ORDER BY aktif DESC, id_kendaraan ASC",
+            "SELECT k.*, jl.nama AS nama_layanan
+             FROM kendaraan k
+             LEFT JOIN jenis_layanan jl ON jl.id_layanan = k.id_layanan
+             WHERE k.id_driver = ?
+             ORDER BY k.aktif DESC, k.id_kendaraan ASC",
             [$idDriver]
         );
         $d['statistik'] = $this->one(

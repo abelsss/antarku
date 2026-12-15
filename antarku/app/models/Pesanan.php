@@ -73,6 +73,12 @@ public function aktifDriver(int $idDriver): ?array
     );
 }
 
+    public function tujuanTerakhir(int $idPenumpang, int $n = 3): array {
+        $n = max(1, $n);
+        return $this->all("SELECT tujuan_nama, tujuan_lat, tujuan_lng, MAX(dibuat_pada) AS terakhir FROM pesanan
+            WHERE id_penumpang = ? GROUP BY tujuan_nama, tujuan_lat, tujuan_lng ORDER BY terakhir DESC LIMIT $n", [$idPenumpang]);
+    }
+
     // Pesanan yang belum punya driver (dilihat oleh driver)
     public function terbuka(int $limit = 20): array {
         $this->kedaluwarsa();

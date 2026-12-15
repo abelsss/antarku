@@ -23,6 +23,17 @@ class AuthController extends Controller {
         $this->sudahLogin();
         $this->render('auth/daftar', ['title' => 'Daftar', 'layout' => 'auth']);
     }
+    public function daftarDriver(): void {
+        $this->sudahLogin();
+        $layanan = (new Layanan())->semuaAktif();
+        $kodePreview = (new User())->kodeDriverBerikutnya();
+        $this->render('auth/daftar_driver', [
+            'title'       => 'Daftar Driver',
+            'layout'      => 'auth',
+            'layanan'     => $layanan,
+            'kodePreview' => $kodePreview,
+        ]);
+    }
 
     public function prosesLoginPenumpang(): void {
         $identitas = trim($_POST['identitas'] ?? '');
@@ -81,6 +92,62 @@ class AuthController extends Controller {
 
         $ids = $user->buatPenumpang($nama, $email, $telp, $pass);
         $this->masuk(['id_user' => $ids['id_user'], 'nama' => $nama, 'id_penumpang' => $ids['id_penumpang']], 'penumpang');
+    }
+
+    public function prosesDaftarDriver(): void {
+        $this->sudahLogin();
+        $nama      = trim($_POST['nama'] ?? '');
+        $email     = strtolower(trim($_POST['email'] ?? ''));
+        $telp      = preg_replace('/[\s\-]/', '', trim($_POST['no_telp'] ?? ''));
+        $pass      = $_POST['password'] ?? '';
+        $idLayanan = (int)($_POST['id_layanan'] ?? 0);
+        $plat      = strtoupper(preg_replace('/\s+/', ' ', trim($_POST['plat_nomor'] ?? '')));
+        $merek     = trim($_POST['merek_model'] ?? '');
+        $warna     = trim($_POST['warna'] ?? '');
+        $user      = new User();
+        $layananM  = new Layanan();
+
+        if (panjang($nama) < 2 || panjang($nama) > 100)            { $this->withOld('daftar/driver', 'Nama lengkap harus 2–100 karakter.'); }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 100) {
+            $this->withOld('daftar/driver', 'Format email tidak valid.');
+        }
+        if (!preg_match('/^\+?\d{9,15}$/', $telp))                 { $this->withOld('daftar/driver', 'Nomor telepon harus 9–15 digit.'); }
+        if (strlen($pass) < 8)                                     { $this->withOld('daftar/driver', 'Password minimal 8 karakter.'); }
+
+        $layanan = $layananM->findAktif($idLayanan);
+        if (!$layanan)                                             { $this->withOld('daftar/driver', 'Pilih jenis layanan yang tersedia.'); }
+
+        $kapasitas = (int)($layanan['kapasitas'] ?? 0);
+        if ($kapasitas < 1 || $kapasitas > 20)                     { $this->withOld('daftar/driver', 'Kapasitas layanan tidak valid.'); }
+
+        if (panjang($plat) < 3 || panjang($plat) > 15 || !preg_match('/^[A-Z0-9\s\-]{3,15}$/', $plat)) {
+            $this->withOld('daftar/driver', 'Nomor polisi harus 3–15 karakter huruf/angka.');
+        }
+        if (panjang($merek) > 60)                                  { $this->withOld('daftar/driver', 'Merek/model kendaraan maksimal 60 karakter.'); }
+        if (panjang($warna) > 30)                                  { $this->withOld('daftar/driver', 'Warna kendaraan maksimal 30 karakter.'); }
+
+        if ($user->emailAda($email))                               { $this->withOld('daftar/driver', 'Email sudah terdaftar.'); }
+        if ($user->telpAda($telp))                                 { $this->withOld('daftar/driver', 'Nomor telepon sudah terdaftar.'); }
+        if ($user->platAda($plat))                                 { $this->withOld('daftar/driver', 'Nomor polisi kendaraan sudah terdaftar.'); }
+
+        $merekFix = $merek !== '' ? $merek : $layanan['nama'];
+        $warnaFix = $warna !== '' ? $warna : '-';
+        $waktuDaftar = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d H:i:s');
+
+        try {
+            $hasil = $user->buatDriver($nama, $email, $telp, $pass, (int)$layanan['id_layanan'], $plat, $kapasitas, $merekFix, $warnaFix, $waktuDaftar);
+        } catch (PDOException $e) {
+            if ($e->getCode() === '23000') {
+                $this->withOld('daftar/driver', 'Data email, nomor telepon, atau nomor polisi sudah terdaftar.');
+            }
+            throw $e;
+        }
+
+        $this->back(
+            'login/driver',
+            'Pendaftaran driver berhasil dikirim (Kode Driver: ' . $hasil['kode_driver'] . '). Akun Anda berstatus Belum Aktif dan menunggu verifikasi Admin.',
+            'ok'
+        );
     }
 
     public function keluar(): void {

@@ -124,8 +124,10 @@ $placeholder = $isDriver
     </p>
 <?php else: ?>
     <p class="auth-foot">
-        Untuk pendaftaran mitra driver,
-        hubungi pengelola ANTARKU.
+        Ingin bergabung menjadi mitra driver?
+        <a class="link" href="<?= e(url('daftar/driver')) ?>">
+            Daftar Driver
+        </a>
     </p>
 <?php endif ?>
 

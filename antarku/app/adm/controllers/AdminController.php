@@ -141,34 +141,65 @@ class AdminController extends AdmController {
             $this->back('adm/driver', 'Data driver tidak ditemukan.');
         }
 
+        $statusLama = (string)$d['status_verifikasi'];
+        $akunAktif  = ($d['status_akun'] ?? 'nonaktif') === 'aktif';
         $statusBaru = (string)($_POST['status'] ?? '');
-        if (!in_array($statusBaru, ['terverifikasi', 'ditolak', 'ditangguhkan'], true)) {
-            $this->back('adm/driver/' . $id, 'Status verifikasi tidak valid.');
+        $kembali    = ($_POST['redirect_to'] ?? '') === 'list' ? 'adm/driver' : 'adm/driver/' . $id;
+
+        if (!in_array($statusBaru, ['terverifikasi', 'ditolak', 'ditangguhkan', 'menunggu'], true)) {
+            $this->back($kembali, 'Status verifikasi tidak valid.');
         }
 
-        if ($d['status_verifikasi'] === $statusBaru) {
-            $this->back('adm/driver/' . $id, 'Status driver sudah ' . verif_label($statusBaru) . '.', 'ok');
+        $transisiValid = [
+            'menunggu'      => ['terverifikasi', 'ditolak'],
+            'terverifikasi' => $akunAktif ? ['ditangguhkan'] : ['ditangguhkan', 'terverifikasi'],
+            'ditangguhkan'  => ['terverifikasi'],
+            'ditolak'       => ['menunggu'],
+        ];
+        if (!in_array($statusBaru, $transisiValid[$statusLama] ?? [], true)) {
+            $this->back($kembali, 'Tindakan tidak sesuai dengan status driver saat ini.');
         }
 
         $this->adm->verifikasiDriver($id, $statusBaru);
 
         $label = verif_label($statusBaru);
+        if ($statusBaru === 'terverifikasi' && ($statusLama === 'ditangguhkan' || $statusLama === 'terverifikasi')) {
+            $aksiLog     = 'Aktifkan Kembali Akun Driver';
+            $detailLog   = 'Akun driver diaktifkan kembali dari status ' . verif_label($statusLama) . ' menjadi Disetujui (Akun Aktif)';
+            $notif       = ['Akun Driver Diaktifkan Kembali', 'Akun driver ' . $d['kode_driver'] . ' telah diaktifkan kembali oleh admin dan dapat digunakan kembali.'];
+            $pesanSukses = 'Akun driver ' . $d['nama'] . ' (' . $d['kode_driver'] . ') berhasil diaktifkan kembali.';
+        } elseif ($statusBaru === 'terverifikasi') {
+            $aksiLog     = 'Setujui Pendaftaran Driver';
+            $detailLog   = 'Pendaftaran disetujui (status verifikasi: ' . verif_label($statusLama) . ' -> ' . $label . ', akun Aktif)';
+            $notif       = ['Pendaftaran Driver Disetujui', 'Selamat! Akun driver ' . $d['kode_driver'] . ' telah diverifikasi dan siap menerima pesanan.'];
+            $pesanSukses = 'Pendaftaran driver ' . $d['nama'] . ' (' . $d['kode_driver'] . ') disetujui.';
+        } elseif ($statusBaru === 'ditolak') {
+            $aksiLog     = 'Tolak Pendaftaran Driver';
+            $detailLog   = 'Pendaftaran ditolak (status verifikasi: ' . verif_label($statusLama) . ' -> ' . $label . ', akun Tidak Aktif)';
+            $notif       = ['Pendaftaran Driver Ditolak', 'Maaf, pendaftaran akun driver ' . $d['kode_driver'] . ' belum disetujui admin.'];
+            $pesanSukses = 'Pendaftaran driver ' . $d['nama'] . ' (' . $d['kode_driver'] . ') ditolak.';
+        } elseif ($statusBaru === 'ditangguhkan') {
+            $aksiLog     = 'Tangguhkan Akun Driver';
+            $detailLog   = 'Akun driver ditangguhkan (status verifikasi: ' . $label . ', akun Tidak Aktif)';
+            $notif       = ['Akun Driver Ditangguhkan', 'Akun driver ' . $d['kode_driver'] . ' sementara ditangguhkan oleh admin.'];
+            $pesanSukses = 'Akun driver ' . $d['nama'] . ' (' . $d['kode_driver'] . ') ditangguhkan.';
+        } else {
+            $aksiLog     = 'Tinjau Ulang Pendaftaran Driver';
+            $detailLog   = 'Status verifikasi dikembalikan dari Ditolak menjadi ' . $label . ' (akun tetap Tidak Aktif)';
+            $notif       = ['Pendaftaran Driver Ditinjau Ulang', 'Pendaftaran akun driver ' . $d['kode_driver'] . ' sedang ditinjau ulang oleh admin.'];
+            $pesanSukses = 'Pendaftaran driver ' . $d['nama'] . ' (' . $d['kode_driver'] . ') dikembalikan ke Menunggu Verifikasi.';
+        }
+
         $this->adm->catatAktivitas(
             $this->adminId(),
-            'Verifikasi Driver: ' . $label,
+            $aksiLog,
             $d['kode_driver'] . ' · ' . $d['nama'],
-            'Status verifikasi diubah dari ' . verif_label($d['status_verifikasi']) . ' menjadi ' . $label
+            $detailLog
         );
 
-        $notifPesan = [
-            'terverifikasi' => ['Pendaftaran Driver Disetujui', 'Selamat! Akun driver ' . $d['kode_driver'] . ' telah diverifikasi dan siap menerima pesanan.'],
-            'ditolak'       => ['Pendaftaran Driver Ditolak', 'Maaf, pendaftaran akun driver ' . $d['kode_driver'] . ' belum disetujui admin.'],
-            'ditangguhkan'  => ['Akun Driver Ditangguhkan', 'Akun driver ' . $d['kode_driver'] . ' sementara ditangguhkan oleh admin.'],
-        ][$statusBaru];
-        (new Notifikasi())->kirim((int)$d['id_user'], 'status', $notifPesan[0], $notifPesan[1], 'driver');
+        (new Notifikasi())->kirim((int)$d['id_user'], 'status', $notif[0], $notif[1], 'driver');
 
-        $kembali = ($_POST['redirect_to'] ?? '') === 'list' ? 'adm/driver' : 'adm/driver/' . $id;
-        $this->back($kembali, 'Status driver ' . $d['nama'] . ' (' . $d['kode_driver'] . ') diubah menjadi ' . $label . '.', 'ok');
+        $this->back($kembali, $pesanSukses, 'ok');
     }
 
     // -----------------------------------------------------------------

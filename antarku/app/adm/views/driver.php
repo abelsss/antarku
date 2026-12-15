@@ -85,15 +85,15 @@ $tabItems = [
                                 </td>
                                 <td>
                                     <?php if ($d['merek_model']): ?>
-                                        <span class="adm-cell-main"><?= e($d['merek_model']) ?> (<?= e($d['warna']) ?>)</span>
-                                        <span class="adm-cell-sub"><?= e($d['plat_nomor']) ?> · <?= (int)$d['kapasitas'] ?> kursi</span>
+                                        <span class="adm-cell-main"><?= e($d['merek_model']) ?><?= !empty($d['warna']) && $d['warna'] !== '-' ? ' (' . e($d['warna']) . ')' : '' ?></span>
+                                        <span class="adm-cell-sub"><?= e($d['plat_nomor']) ?> · <?= (int)$d['kapasitas'] ?> kursi<?= !empty($d['nama_layanan']) ? ' · ' . e($d['nama_layanan']) : '' ?></span>
                                     <?php else: ?>
                                         <span class="adm-text-muted">Belum ada kendaraan</span>
                                     <?php endif ?>
                                 </td>
                                 <td>
                                     <span class="adm-badge <?= $isAkunAktif ? 'adm-badge-ok' : 'adm-badge-bad' ?>">
-                                        <?= $isAkunAktif ? 'Aktif' : 'Belum Aktif' ?>
+                                        <?= $isAkunAktif ? 'Aktif' : ($st === 'menunggu' ? 'Belum Aktif' : 'Tidak Aktif') ?>
                                     </span>
                                 </td>
                                 <td>
@@ -106,30 +106,6 @@ $tabItems = [
                                 <td>
                                     <div class="adm-actions">
                                         <a class="adm-btn adm-btn-outline adm-btn-sm" href="<?= url('adm/driver/' . (int)$d['id_driver']) ?>">Detail</a>
-                                        <?php if ($st === 'menunggu' || $st === 'ditolak' || $st === 'ditangguhkan'): ?>
-                                            <form method="post" action="<?= url('adm/driver/' . (int)$d['id_driver'] . '/verifikasi') ?>"
-                                                  data-confirm="Setujui pendaftaran driver <?= e($d['nama']) ?> (<?= e($d['kode_driver']) ?>)? Driver akan dapat masuk dan menerima pesanan."
-                                                  data-confirm-title="Setujui Verifikasi Driver"
-                                                  data-confirm-label="Ya, Setujui"
-                                                  data-confirm-variant="primary">
-                                                <?= csrf_field() ?>
-                                                <input type="hidden" name="status" value="terverifikasi">
-                                                <input type="hidden" name="redirect_to" value="list">
-                                                <button type="submit" class="adm-btn adm-btn-primary adm-btn-sm">Setujui</button>
-                                            </form>
-                                        <?php endif ?>
-                                        <?php if ($st === 'menunggu'): ?>
-                                            <form method="post" action="<?= url('adm/driver/' . (int)$d['id_driver'] . '/verifikasi') ?>"
-                                                  data-confirm="Tolak pendaftaran driver <?= e($d['nama']) ?> (<?= e($d['kode_driver']) ?>)? Driver tidak akan diizinkan masuk ke aplikasi."
-                                                  data-confirm-title="Tolak Pendaftaran Driver"
-                                                  data-confirm-label="Ya, Tolak"
-                                                  data-confirm-variant="danger">
-                                                <?= csrf_field() ?>
-                                                <input type="hidden" name="status" value="ditolak">
-                                                <input type="hidden" name="redirect_to" value="list">
-                                                <button type="submit" class="adm-btn adm-btn-danger-soft adm-btn-sm">Tolak</button>
-                                            </form>
-                                        <?php endif ?>
                                     </div>
                                 </td>
                             </tr>
