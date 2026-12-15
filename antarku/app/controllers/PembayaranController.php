@@ -22,6 +22,13 @@ class PembayaranController extends Controller
     {
         $this->pemilik($id);
 
+        if (($_POST['setuju_kebijakan'] ?? '') !== '1') {
+    $this->back(
+        'penumpang/pesanan/' . $id,
+        'Setujui ketentuan pembayaran dan pembatalan terlebih dahulu.'
+    );
+}
+
         try {
             $tautan = (new PembayaranOnline())->mulai(
                 $id,
@@ -41,28 +48,72 @@ class PembayaranController extends Controller
     }
 
     public function cek(int $id): void
-    {
-        $this->pemilik($id);
+{
+    $this->pemilik($id);
 
-        try {
-            $st = (new PembayaranOnline())->cekPesanan($id);
-        } catch (Throwable $e) {
-            error_log('Pembayaran cek: ' . $e->getMessage());
-
-            $this->back(
-                'penumpang/pesanan/' . $id,
-                'Status belum dapat diperiksa. Pastikan sudah membuat transaksi.'
-            );
-        }
+    try {
+        $st = (new PembayaranOnline())->cekPesanan($id);
+    } catch (Throwable $e) {
+        error_log($e->getMessage());
 
         $this->back(
             'penumpang/pesanan/' . $id,
-            $st === 'berhasil'
-                ? 'Pembayaran berhasil diverifikasi.'
-                : 'Status pembayaran: ' . $st,
-            $st === 'berhasil' ? 'ok' : 'error'
+            'Belum dapat memeriksa pembayaran. Coba lagi.'
         );
     }
+
+    $pesan = [
+        'berhasil' => 'Pembayaran terkonfirmasi.',
+        'pengembalian' =>
+            'Ada pengembalian dana. Periksa rinciannya di bawah.',
+        'gagal' => 'Pembayaran gagal atau kedaluwarsa.',
+    ][$st] ?? 'Pembayaran masih menunggu konfirmasi.';
+
+    $this->back(
+        'penumpang/pesanan/' . $id,
+        $pesan,
+        in_array(
+            $st,
+            ['berhasil', 'pengembalian'],
+            true
+        ) ? 'ok' : 'error'
+    );
+}
+
+public function tujuanRefund(int $id): void
+{
+    $this->pemilik($id);
+
+    $tujuan = trim($_POST['tujuan'] ?? '');
+
+    if (panjang($tujuan) < 6 || panjang($tujuan) > 255) {
+        $this->back(
+            'penumpang/pesanan/' . $id,
+            'Isi tujuan pengembalian sepanjang 6–255 karakter.'
+        );
+    }
+
+    try {
+        (new PembayaranOnline())->tujuanRefund(
+            $id,
+            (int)$_SESSION['penumpang_id'],
+            $tujuan
+        );
+    } catch (Throwable $e) {
+        error_log($e->getMessage());
+
+        $this->back(
+            'penumpang/pesanan/' . $id,
+            'Tujuan pengembalian belum dapat disimpan.'
+        );
+    }
+
+    $this->back(
+        'penumpang/pesanan/' . $id,
+        'Tujuan pengembalian disimpan.',
+        'ok'
+    );
+}
 
     public function notifikasi(): void
     {

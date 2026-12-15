@@ -79,6 +79,17 @@ $flashErr = flash('error');
                 <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                 <span>Keamanan &amp; Aktivitas</span>
             </a>
+            <a
+    class="adm-nav-link <?= $active === 'pengembalian' ? 'is-active' : '' ?>"
+    href="<?= url('adm/pengembalian') ?>"
+>
+    <svg viewBox="0 0 24 24">
+        <path d="M9 10H4V5"/>
+        <path d="M4 10a8 8 0 1 1 0 7"/>
+    </svg>
+
+    <span>Pengembalian Dana</span>
+</a>
         </nav>
     </aside>
 

@@ -36,4 +36,44 @@ class Notifikasi extends Model {
                 [date('Y-m-d H:i:s'), $idUser, $idPesanan]);
         } catch (Throwable $e) { error_log('Notifikasi::tandaiChat: ' . $e->getMessage()); }
     }
+
+    public function kirimSekali(
+    int $idUser,
+    string $event,
+    string $judul,
+    string $isi,
+    string $tautan,
+    int $idPesanan
+): void {
+    if ($event === '' || strlen($event) > 80) {
+        throw new InvalidArgumentException(
+            'Kode event notifikasi tidak valid.'
+        );
+    }
+
+    $this->run(
+        "INSERT INTO notifikasi
+         (
+             id_user,
+             jenis,
+             judul,
+             isi,
+             tautan,
+             id_pesanan,
+             kunci_event,
+             dibuat_pada
+         )
+         VALUES (?, 'status', ?, ?, ?, ?, ?, NOW())
+         ON DUPLICATE KEY UPDATE
+             id_notifikasi = id_notifikasi",
+        [
+            $idUser,
+            potong($judul, 100),
+            potong($isi, 255),
+            $tautan,
+            $idPesanan,
+            $event,
+        ]
+    );
+}
 }

@@ -51,7 +51,7 @@ function bintang($rating, $jumlah = null): string {
 }
 function nama_depan(string $nama): string { return explode(' ', trim($nama))[0]; }
 function status_label(string $s): string {
-    return ['mencari_driver' => 'Mencari driver', 'negosiasi' => 'Negosiasi', 'diterima' => 'Diterima',
+    return ['mencari_driver' => 'Mencari driver', 'negosiasi' => 'Negosiasi', 'diterima' => 'Menunggu pembayaran',
             'menuju_jemput' => 'Menuju jemput', 'dalam_perjalanan' => 'Dalam perjalanan',
             'selesai' => 'Selesai', 'dibatalkan' => 'Dibatalkan'][$s] ?? $s;
 }

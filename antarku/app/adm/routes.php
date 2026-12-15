@@ -23,4 +23,14 @@ return [
     ['POST', 'adm/profil',                 'AdminController@profilSimpan'],
     ['GET',  'adm/password',               'AdminController@password'],
     ['POST', 'adm/password',               'AdminController@profilPassword'],
-];
+    [
+    'GET',
+    'adm/pengembalian',
+    'PengembalianController@index'
+],
+[
+    'POST',
+    'adm/pengembalian/{id}/selesai',
+    'PengembalianController@selesai'
+],
+    ];

@@ -82,6 +82,11 @@ class App {
     'pembayaran/notifikasi',
     'PembayaranController@notifikasi'
 ],
+[
+    'POST',
+    'penumpang/pesanan/{id}/tujuan-refund',
+    'PembayaranController@tujuanRefund'
+],
     ];
 
     public function run(): void {

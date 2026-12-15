@@ -1,6 +1,12 @@
 <?php
 class Pesanan extends Model {
-    const AKTIF = ['mencari_driver', 'negosiasi', 'menuju_jemput', 'dalam_perjalanan'];
+    const AKTIF = [
+    'mencari_driver',
+    'negosiasi',
+    'diterima',
+    'menuju_jemput',
+    'dalam_perjalanan',
+];
 
     public function buat(array $d): int {
         return $this->insert("INSERT INTO pesanan (id_penumpang, id_layanan, jemput_nama, jemput_lat, jemput_lng,
@@ -26,20 +32,46 @@ class Pesanan extends Model {
             WHERE p.id_pesanan = ?", [$id]);
     }
 
-    public function aktifPenumpang(int $idPenumpang): ?array {
-        $this->kedaluwarsa();
-        return $this->one("SELECT * FROM pesanan WHERE id_penumpang = ? AND status IN ('mencari_driver','negosiasi','menuju_jemput','dalam_perjalanan')
-            ORDER BY id_pesanan DESC LIMIT 1", [$idPenumpang]);
-    }
-    public function aktifDriver(int $idDriver): ?array {
-        return $this->one("SELECT * FROM pesanan WHERE id_driver = ? AND status IN ('menuju_jemput','dalam_perjalanan')
-            ORDER BY id_pesanan DESC LIMIT 1", [$idDriver]);
-    }
-    public function tujuanTerakhir(int $idPenumpang, int $n = 3): array {
-        $n = max(1, $n);
-        return $this->all("SELECT tujuan_nama, tujuan_lat, tujuan_lng, MAX(dibuat_pada) AS terakhir FROM pesanan
-            WHERE id_penumpang = ? GROUP BY tujuan_nama, tujuan_lat, tujuan_lng ORDER BY terakhir DESC LIMIT $n", [$idPenumpang]);
-    }
+    public function aktifPenumpang(int $idPenumpang): ?array
+{
+    $this->kedaluwarsa();
+    (new PembayaranOnline())->kedaluwarsa();
+
+    return $this->one(
+        "SELECT *
+         FROM pesanan
+         WHERE id_penumpang = ?
+           AND status IN (
+               'mencari_driver',
+               'negosiasi',
+               'diterima',
+               'menuju_jemput',
+               'dalam_perjalanan'
+           )
+         ORDER BY id_pesanan DESC
+         LIMIT 1",
+        [$idPenumpang]
+    );
+}
+
+public function aktifDriver(int $idDriver): ?array
+{
+    (new PembayaranOnline())->kedaluwarsa();
+
+    return $this->one(
+        "SELECT *
+         FROM pesanan
+         WHERE id_driver = ?
+           AND status IN (
+               'diterima',
+               'menuju_jemput',
+               'dalam_perjalanan'
+           )
+         ORDER BY id_pesanan DESC
+         LIMIT 1",
+        [$idDriver]
+    );
+}
 
     // Pesanan yang belum punya driver (dilihat oleh driver)
     public function terbuka(int $limit = 20): array {
@@ -64,20 +96,21 @@ class Pesanan extends Model {
     }
 
     // Menetapkan driver + harga. Mengembalikan false bila pesanan sudah diambil/dibatalkan.
-    public function finalisasi(int $idPesanan, int $idDriver, ?int $idKendaraan, int $harga, int $idPenawaran): bool {
-        $this->db->beginTransaction();
-        try {
-            $n = $this->run("UPDATE pesanan SET id_driver = ?, id_kendaraan = ?, harga_disepakati = ?, status = 'menuju_jemput', diterima_pada = ?
-                WHERE id_pesanan = ? AND id_driver IS NULL AND status IN ('mencari_driver','negosiasi')",
-                [$idDriver, $idKendaraan, $harga, date('Y-m-d H:i:s'), $idPesanan]);
-            if ($n === 0) { $this->db->rollBack(); return false; }
-            $this->run("UPDATE penawaran SET status = 'diterima' WHERE id_penawaran = ?", [$idPenawaran]);
-            $this->run("UPDATE penawaran SET status = 'kedaluwarsa' WHERE id_pesanan = ? AND id_penawaran <> ? AND status = 'menunggu'",
-                [$idPesanan, $idPenawaran]);
-            $this->db->commit();
-            return true;
-        } catch (Throwable $e) { $this->db->rollBack(); throw $e; }
-    }
+    public function finalisasi(
+    int $idPesanan,
+    int $idDriver,
+    ?int $idKendaraan,
+    int $harga,
+    int $idPenawaran
+): bool {
+    return (new PembayaranOnline())->deal(
+        $idPesanan,
+        $idDriver,
+        $idKendaraan,
+        $harga,
+        $idPenawaran
+    );
+}
 
     public function mulaiPerjalanan(int $id, int $idDriver): bool {
         return $this->run("UPDATE pesanan SET status = 'dalam_perjalanan', dijemput_pada = ?
@@ -87,73 +120,93 @@ class Pesanan extends Model {
     // Selesai: catat pembayaran, pendapatan, dan komisi dalam satu transaksi
     public function selesaikan(int $id, int $idDriver): bool
 {
+    return (new PembayaranOnline())->selesaikan(
+        $id,
+        $idDriver
+    );
+}
+
+    public function batal(
+    int $id,
+    string $oleh,
+    string $alasan,
+    array $statusBoleh
+): bool {
+    return (new PembayaranOnline())->batalkan(
+        $id,
+        $oleh,
+        $alasan,
+        $statusBoleh
+    );
+}
+
+    // Driver membatalkan saat menuju jemput: pesanan dikembalikan ke pencarian driver.
+    public function batalOlehDriver(int $id, int $idDriver): bool
+{
+    $p = $this->detail($id);
+
+    if (
+        !$p ||
+        (int)($p['id_driver'] ?? 0) !== $idDriver ||
+        !in_array(
+            $p['status'],
+            ['diterima', 'menuju_jemput'],
+            true
+        )
+    ) {
+        return false;
+    }
+
+    // Non-tunai: tutup pesanan dan proses pengajuan
+    // pengembalian jika pembayaran sudah terkonfirmasi.
+    if ($p['metode_pembayaran'] === 'non_tunai') {
+        return (new PembayaranOnline())->batalkan(
+            $id,
+            'driver',
+            'Dibatalkan driver sebelum perjalanan dimulai',
+            ['diterima', 'menuju_jemput']
+        );
+    }
+
+    // Tunai: kembalikan pesanan ke pencarian driver.
     $this->db->beginTransaction();
 
     try {
-        $p = $this->one(
-            "SELECT * FROM pesanan
-             WHERE id_pesanan = ? FOR UPDATE",
-            [$id]
+        $n = $this->run(
+            "UPDATE pesanan
+             SET id_driver = NULL,
+                 id_kendaraan = NULL,
+                 harga_disepakati = NULL,
+                 diterima_pada = NULL,
+                 status = 'mencari_driver',
+                 dicari_sejak = ?,
+                 driver_batal = driver_batal + 1
+             WHERE id_pesanan = ?
+               AND id_driver = ?
+               AND metode_pembayaran = 'tunai'
+               AND status = 'menuju_jemput'",
+            [
+                date('Y-m-d H:i:s'),
+                $id,
+                $idDriver,
+            ]
         );
 
-        if (
-            !$p ||
-            (int)$p['id_driver'] !== $idDriver ||
-            $p['status'] !== 'dalam_perjalanan'
-        ) {
+        if ($n === 0) {
             $this->db->rollBack();
             return false;
         }
 
-        $harga = (int)$p['harga_disepakati'];
-        $rate = (float)cfg('app.komisi', 0.1);
-
-        if ($harga <= 0 || $rate < 0 || $rate > 1) {
-            throw new RuntimeException(
-                'Nominal atau komisi tidak valid.'
-            );
-        }
-
-        $komisi = (int)round($harga * $rate);
-        $tunai = $p['metode_pembayaran'] === 'tunai';
-        $now = date('Y-m-d H:i:s');
-
         $this->run(
-            "INSERT INTO pembayaran
-             (
-                 id_pesanan, metode, jumlah, status,
-                 dibayar_pada, komisi_jumlah
-             )
-             VALUES (?, ?, ?, ?, ?, ?)",
-            [
-                $id,
-                $p['metode_pembayaran'],
-                $harga,
-                $tunai ? 'berhasil' : 'menunggu',
-                $tunai ? $now : null,
-                $komisi,
-            ]
-        );
-
-        // Tarif tunai sudah diterima langsung oleh driver.
-        // Saldo aplikasi hanya dikenakan komisi.
-        if ($tunai && $komisi > 0) {
-            $this->run(
-                "INSERT INTO transaksi_saldo
-                 (id_driver, id_pesanan, jenis, jumlah)
-                 VALUES (?, ?, 'komisi', ?)",
-                [$idDriver, $id, $komisi]
-            );
-        }
-
-        $this->run(
-            "UPDATE pesanan
-             SET status = 'selesai', selesai_pada = ?
-             WHERE id_pesanan = ?",
-            [$now, $id]
+            "UPDATE penawaran
+             SET status = 'kedaluwarsa'
+             WHERE id_pesanan = ?
+               AND status IN ('diterima', 'menunggu')",
+            [$id]
         );
 
         $this->db->commit();
+
         return true;
     } catch (Throwable $e) {
         if ($this->db->inTransaction()) {
@@ -163,31 +216,6 @@ class Pesanan extends Model {
         throw $e;
     }
 }
-
-    public function batal(int $id, string $oleh, string $alasan, array $statusBoleh): bool {
-        $in = implode(',', array_fill(0, count($statusBoleh), '?'));
-        $n = $this->run("UPDATE pesanan SET status = 'dibatalkan', dibatalkan_oleh = ?, alasan_batal = ?
-            WHERE id_pesanan = ? AND status IN ($in)", array_merge([$oleh, $alasan, $id], $statusBoleh));
-        if ($n > 0) {
-            $this->run("UPDATE penawaran SET status = 'kedaluwarsa' WHERE id_pesanan = ? AND status = 'menunggu'", [$id]);
-        }
-        return $n > 0;
-    }
-
-    // Driver membatalkan saat menuju jemput: pesanan dikembalikan ke pencarian driver.
-    public function batalOlehDriver(int $id, int $idDriver): bool {
-        $this->db->beginTransaction();
-        try {
-            $n = $this->run("UPDATE pesanan SET id_driver = NULL, id_kendaraan = NULL, harga_disepakati = NULL,
-                diterima_pada = NULL, status = 'mencari_driver', dicari_sejak = ?, driver_batal = driver_batal + 1
-                WHERE id_pesanan = ? AND id_driver = ? AND status = 'menuju_jemput'",
-                [date('Y-m-d H:i:s'), $id, $idDriver]);
-            if ($n === 0) { $this->db->rollBack(); return false; }
-            $this->run("UPDATE penawaran SET status = 'kedaluwarsa' WHERE id_pesanan = ? AND status IN ('diterima','menunggu')", [$id]);
-            $this->db->commit();
-            return true;
-        } catch (Throwable $e) { $this->db->rollBack(); throw $e; }
-    }
 
     public function riwayatPenumpang(int $idPenumpang, string $filter): array {
         $status = in_array($filter, ['selesai', 'dibatalkan'], true) ? "= '$filter'" : "IN ('selesai','dibatalkan')";
