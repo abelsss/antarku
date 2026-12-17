@@ -375,8 +375,60 @@ class AdminController extends AdmController {
             'filter'       => $filter,
             'ringkasan'    => $this->adm->ringkasanTransaksi(),
             'hasil'        => $hasil,
+            'pengajuanSaldo' => $tab === 'penarikan'
+    ? (new Saldo())->pengajuanAdmin()
+    : [],
         ]);
     }
+
+    public function prosesPenarikanSaldo(int $id): void
+{
+    $this->guardAdmin();
+
+    $tujuanKembali = 'adm/transaksi?tab=penarikan';
+    $aksi = $_POST['aksi'] ?? '';
+    $teks = $_POST['teks'] ?? '';
+
+    if (!is_string($aksi) || !is_string($teks)) {
+        $this->back($tujuanKembali, 'Data pemrosesan tidak valid.');
+    }
+
+    if (
+        $aksi === 'selesai' &&
+        ($_POST['konfirmasi'] ?? '') !== '1'
+    ) {
+        $this->back($tujuanKembali, 'Centang konfirmasi simulasi terlebih dahulu.');
+    }
+
+    try {
+        (new Saldo())->prosesPenarikan(
+            $id,
+            $this->adminId(),
+            $aksi,
+            $teks
+        );
+    } catch (DomainException $e) {
+        $this->back($tujuanKembali, $e->getMessage());
+    } catch (Throwable $e) {
+        error_log('Admin proses penarikan #' . $id . ': ' . $e->getMessage());
+        $this->back($tujuanKembali, 'Pengajuan belum dapat diproses.');
+    }
+
+    $this->adm->catatAktivitas(
+        $this->adminId(),
+        'Proses penarikan saldo',
+        'Pengajuan #' . $id,
+        'Hasil: ' . $aksi
+    );
+
+    $this->back(
+        $tujuanKembali,
+        $aksi === 'selesai'
+            ? 'Simulasi selesai. Mutasi penarikan sudah dicatat.'
+            : 'Pengajuan ditolak. Saldo yang ditahan kembali tersedia.',
+        'ok'
+    );
+}
 
     // -----------------------------------------------------------------
     // 7. Keamanan dan Aktivitas

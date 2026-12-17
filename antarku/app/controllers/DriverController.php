@@ -937,29 +937,54 @@ class DriverController extends Controller
     }
 
     public function saldo(): void
-    {
-        $this->guard('driver');
+{
+    $this->guard('driver');
 
-        $s = new Saldo();
+    $idDriver = $this->did();
+    $s = new Saldo();
 
-        $this->render('driver/saldo', [
-            'title' => 'Saldo',
-            'topTitle' => 'Saldo',
-            'nav' => 'driver',
-            'active' => 'saldo',
+    $this->render('driver/saldo', $s->ringkasPenarikan($idDriver) + [
+        'title' => 'Saldo',
+        'topTitle' => 'Saldo',
+        'nav' => 'driver',
+        'active' => 'saldo',
+        'mutasi' => $s->mutasi($idDriver),
+        'pengajuan' => $s->pengajuanDriver($idDriver),
+    ]);
+}
 
-            'saldo' => $s->saldo($this->did()),
-            'mutasi' => $s->mutasi($this->did()),
-        ]);
+public function tarik(): void
+{
+    $this->guard('driver');
+
+    $jumlah = $_POST['jumlah'] ?? '';
+    $tujuan = $_POST['tujuan'] ?? '';
+
+    if (
+        !is_string($jumlah) ||
+        !preg_match('/\A[1-9][0-9]{0,9}\z/', trim($jumlah)) ||
+        !is_string($tujuan)
+    ) {
+        $this->back('driver/saldo', 'Isi nominal dan tujuan penarikan yang valid.');
     }
 
-    public function tarik(): void
-    {
-        $this->guard('driver');
-
-        $this->back(
-            'driver/saldo',
-            'Penarikan belum tersedia. Integrasi transfer ke rekening driver belum diaktifkan.'
+    try {
+        $id = (new Saldo())->ajukanPenarikan(
+            $this->did(),
+            (int)$jumlah,
+            $tujuan
         );
+    } catch (DomainException $e) {
+        $this->back('driver/saldo', $e->getMessage());
+    } catch (Throwable $e) {
+        error_log('Pengajuan penarikan: ' . $e->getMessage());
+        $this->back('driver/saldo', 'Pengajuan belum dapat disimpan.');
     }
+
+    $this->back(
+        'driver/saldo',
+        'Pengajuan #' . $id . ' dikirim. Saldo ditahan sampai admin memprosesnya.',
+        'ok'
+    );
+}
 }

@@ -33,4 +33,5 @@ return [
     'adm/pengembalian/{id}/selesai',
     'PengembalianController@selesai'
 ],
+['POST', 'adm/transaksi/penarikan/{id}/proses', 'AdminController@prosesPenarikanSaldo'],
     ];
